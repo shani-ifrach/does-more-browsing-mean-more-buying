@@ -1,0 +1,11 @@
+sample,visitor_type,sessions,positive_duration,zero_duration,zero_duration_zero_pages,zero_duration_positive_pages,positive_duration_zero_pages,purchases
+source,All,12330,11575,755,38,717,0,1908
+source,New_Visitor,1694,1652,42,7,35,0,422
+source,Returning_Visitor,10551,9855,696,31,665,0,1470
+source,Other,85,68,17,0,17,0,16
+all_new_returning,All,12245,11507,738,38,700,0,1892
+all_new_returning,New_Visitor,1694,1652,42,7,35,0,422
+all_new_returning,Returning_Visitor,10551,9855,696,31,665,0,1470
+positive_duration,All,11507,11507,0,0,0,0,1879
+positive_duration,New_Visitor,1652,1652,0,0,0,0,417
+positive_duration,Returning_Visitor,9855,9855,0,0,0,0,1462

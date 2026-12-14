@@ -1,0 +1,9 @@
+check,value
+source_sha256,b3055ee355f59134d851d32641183cb4a8b45def7124d2f50442a042f358e0d9
+source_rows,12330
+source_columns,18
+missing_cells,0
+invalid_cells,0
+repeated_full_row_patterns,76
+rows_in_repeated_patterns,201
+additional_rows_after_first_match,125
