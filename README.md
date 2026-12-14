@@ -4,7 +4,7 @@
 
 **Research question.** Are the most active visitors on an e-commerce website also the most likely to make a purchase?
 
-Browsing activity is measured using time spent on product-related pages and the number of product-related page visits. A session can involve substantial browsing and still end without a purchase. The two activity measures are examined separately, with visitor type providing a basis for comparing new and returning visitors. The research question was motivated by preliminary exploration of this dataset.
+Browsing activity is measured using recorded time on product-related pages and the number of product-related page visits. The primary analysis concerns sessions from new and returning visitors with positive recorded product-page duration. Both activity measures are examined separately in this same set of sessions. The research question was motivated by preliminary exploration of this dataset.
 
 ## Dataset and variables
 
@@ -17,11 +17,13 @@ The **Online Shoppers Purchasing Intention** dataset contains sessions observed 
 | `ProductRelated` | Number of product-related page visits recorded during the session |
 | `VisitorType` | Recorded visitor category, with new and returning visitors as the comparison groups |
 
-The source CSV is included unchanged. The dataset is listed on [Kaggle](https://www.kaggle.com/datasets/imakash3011/online-shoppers-purchasing-intention-dataset) and documented by the [UCI Machine Learning Repository](https://doi.org/10.24432/C5F88Q). The included file was obtained from a local copy. Its SHA-256 digest is reported by the audit, and its byte-level equivalence to the current Kaggle download is unverified.
+The source CSV is included unchanged. The dataset is listed on [Kaggle](https://www.kaggle.com/datasets/imakash3011/online-shoppers-purchasing-intention-dataset) and documented by the [UCI Machine Learning Repository](https://doi.org/10.24432/C5F88Q). The included CSV matches the CSVs in the saved Kaggle and official UCI downloads byte for byte. The Kaggle download metadata identifies dataset archive 1541571 and bundle 2542239. The audit records the shared SHA-256 digest.
 
 ## Data preparation
 
 The pipeline checks the full source schema, missing cells, category codes and numeric domains. It counts identical full-row patterns and reports unusually high activity values. The activity range audit uses the 25th, 50th, 75th and 99th percentiles with linear interpolation. Its upper outer fence is Q3 + 3 × (Q3 − Q1). Values above the fence are retained.
+
+CSV tables that report activity magnitudes label them in the `activity_unit` column. Duration values in those tables are in seconds, and page activity values are counts of page visits. The README summary and graphs display duration in minutes.
 
 The audit found 12,330 sessions and no missing cells or values outside the checked domains. There were 76 repeated full-row patterns involving 201 rows. These rows are retained at validation because identical feature values can describe distinct sessions and the available fields cannot establish duplicate records.
 
@@ -34,15 +36,17 @@ The audit found 12,330 sessions and no missing cells or values outside the check
 
 The new-versus-returning comparison covers 12,245 sessions. The 85 sessions labeled `Other` fall outside the two comparison groups and are excluded from both prepared samples.
 
-The primary sample contains the 11,507 new and returning sessions with positive recorded product-page duration. Both browsing measures use these same sessions. Among the 738 comparison sessions with zero duration, 38 also had no product-page visits, while 700 recorded at least one product-page visit. The zero durations are observed values of uncertain interpretation. The primary sample conditions on positive recorded duration to compare activity measures on the same set of sessions. The broader sample retains all zeros and provides the input for assessing sensitivity to this restriction.
+The shared primary sample contains 11,507 sessions. It is used for exploratory summaries, rank correlations, activity cutoffs, purchase rates, confidence intervals, and hypothesis tests for both measures. Every session with zero recorded product-page duration is excluded from these calculations, including analyses of page visits. Using the same sessions for both measures keeps the composition of the sample consistent.
+
+Among the 738 excluded new and returning sessions, 38 had no product-page visits and 700 recorded at least one. The timing mechanism behind these zeros is uncertain. The complete set of 12,245 new and returning sessions is used for the data audit and a supplementary sensitivity check of the positive-duration restriction.
 
 ## Exploratory analysis
 
-Exploration uses the 11,507 sessions in the primary sample. The activity summary reports the mean, median, sample standard deviation, interquartile range and selected percentiles. The sample standard deviation uses the (n - 1) denominator, and percentiles use linear interpolation. The histograms show session counts within bins over each full observed range, with logarithmic activity axes. Duration bins are log-spaced, and page-visit bin edges are rounded to distinct integer boundaries.
+Exploration uses the 11,507 sessions in the primary sample. The activity summary reports the mean, median, sample standard deviation, interquartile range and selected percentiles. The sample standard deviation uses the (n - 1) denominator, and percentiles use linear interpolation. The histograms show session counts within bins over each full observed range, with logarithmic activity axes. Duration is shown in minutes in the figures and descriptive table below. Duration bins are log-spaced, and page-visit bin edges are rounded to distinct integer boundaries. The CSV output retains the original seconds.
 
 | Activity measure | Mean | Median | 25th–75th percentile | 95th percentile |
 | --- | ---: | ---: | ---: | ---: |
-| Product-page duration (seconds) | 1,275.98 | 673 | 243.44–1,560.84 | 4,440.59 |
+| Product-page duration (minutes) | 21.27 | 11.22 | 4.06–26.01 | 74.01 |
 | Product-page visits | 33.82 | 20 | 9–40 | 113 |
 
 Both activity measures have long upper tails on their original scales. Their rank correlation is 0.860, indicating that sessions with more product-page visits generally had longer recorded duration.
@@ -50,6 +54,21 @@ Both activity measures have long upper tails on their original scales. Their ran
 The Spearman matrix uses Pearson correlations of average ranks, giving tied values the same average rank. Purchase is coded as 1 and no purchase as 0. Visitor type is coded as 1 for returning and 0 for new. Purchase had positive rank associations with duration (0.195) and page visits (0.176). Returning visitor status was positively associated with both activity measures (0.150 and 0.157) and negatively associated with purchase (−0.099). For the two binary variables, ranking preserves the Pearson correlation of their 0/1 indicators. These coefficients describe the direction and strength of sample associations. The matrix leaves open how purchase rates vary across different activity levels.
 
 [Figure 1. Distributions of browsing activity](results/figures/01_browsing_distributions.png) · [Figure 2. Spearman correlation matrix](results/figures/02_spearman_correlations.png)
+
+## Purchase probability across activity levels
+
+For each browsing measure, the 20th, 40th, 60th and 80th percentiles were estimated from the primary sample using activity values alone. Identical activity values stayed together, which produced unequal group sizes for the page-visit counts. Purchase rates are shown with approximate pointwise 95% confidence intervals that treat the observed group boundaries as fixed. The intervals reflect purchase-rate uncertainty under that working model. Re-estimating the boundaries in another sample can change the intervals' target groups and coverage. See the [likelihood derivation and assumptions](docs/purchase_activity_methods.md).
+
+| Activity measure | Q1 | Q2 | Q3 | Q4 | Q5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Product-page duration | 5.56% | 10.82% | 19.30% | 20.08% | 25.89% |
+| Product-page visits | 6.08% | 13.42% | 17.73% | 20.01% | 25.15% |
+
+Sample purchase rates rose across both sets of activity levels, with their highest values in Q5. Under the independent-session model, both generalized likelihood ratio tests rejected the hypothesis of a constant purchase probability over activity values. The tests used five activity groups and an asymptotic chi-square reference distribution with four degrees of freedom. For duration, G² = 479.29 and the Bonferroni-adjusted p-value was 4.04 × 10⁻¹⁰². For page visits, G² = 384.32 and the adjusted p-value was 1.36 × 10⁻⁸¹. The overall tests provide evidence of an association at the observed activity levels. The ordering of the rates, including the highest rate in Q5, is descriptive.
+
+In a supplementary check, applying the primary cutoffs to all new and returning sessions preserved the observed ordering. The lowest group's rate changed from 5.56% to 4.64% for duration and from 6.08% to 5.06% for page visits. The page-visit Q2 rate fell by 0.03 percentage points.
+
+[Figure 3. Purchase probability across browsing activity levels](results/figures/03_purchase_by_activity.png)
 
 ## Research limitations
 
@@ -62,7 +81,9 @@ The data are observational and cover one e-commerce setting. Browsing metrics me
 - `data/raw/` contains the original dataset.
 - `src/prepare_data.py` validates the input and generates the samples and tables.
 - `src/explore_activity.py` summarizes the activity measures and generates the figures.
-- `results/tables/` contains the audit and exploratory tables.
+- `src/activity_purchase.py` assigns activity levels and compares their purchase rates.
+- `src/purchase_inference.py` contains the shared Bernoulli inference functions.
+- `results/tables/` contains the audit, exploratory and purchase-rate tables.
 - `results/figures/` contains the research figures.
 
 Use Python 3.14. From the repository root, install the dependencies and run the analysis.
@@ -71,6 +92,7 @@ Use Python 3.14. From the repository root, install the dependencies and run the 
 python3 -m pip install -r requirements.txt
 python3 src/prepare_data.py
 python3 src/explore_activity.py
+python3 src/activity_purchase.py
 ```
 
 In PyCharm, open the repository as a project, select a Python 3.14 interpreter, install the listed dependencies and run the scripts in the order shown. The preparation script writes two CSVs under `data/processed/`.

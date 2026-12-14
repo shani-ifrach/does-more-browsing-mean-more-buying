@@ -18,6 +18,7 @@ VISITOR_TYPES = (NEW, RETURNING, "Other")
 PAGES = "ProductRelated"
 DURATION = "ProductRelated_Duration"
 ACTIVITY = (DURATION, PAGES)
+ACTIVITY_UNITS = {DURATION: "seconds", PAGES: "page_visits"}
 STUDY_COLUMNS = ("VisitorType", "Revenue", *ACTIVITY)
 
 COUNTS = ("Administrative", "Informational", PAGES)
@@ -148,13 +149,14 @@ def write_audit(sessions, comparison, primary):
         q1, median, q3, p99 = (percentiles[p - 1] for p in (25, 50, 75, 99))
         upper_fence = q3 + 3 * (q3 - q1)
         ranges.append((
-            column, min(values), *(round(value, 6) for value in (q1, median, q3, p99)),
+            column, ACTIVITY_UNITS[column], min(values),
+            *(round(value, 6) for value in (q1, median, q3, p99)),
             max(values), round(upper_fence, 6),
             sum(value > upper_fence for value in values),
         ))
     write_table(
         TABLES / "activity_range_audit.csv",
-        ("variable", "minimum", "q1", "median", "q3", "p99", "maximum",
+        ("variable", "activity_unit", "minimum", "q1", "median", "q3", "p99", "maximum",
          "upper_outer_fence", "above_upper_outer_fence"),
         ranges,
     )

@@ -10,7 +10,7 @@ import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.ticker import FuncFormatter
 
-from prepare_data import ACTIVITY, DURATION, NEW, PAGES, PROCESSED, RETURNING, ROOT, TABLES
+from prepare_data import ACTIVITY, ACTIVITY_UNITS, DURATION, NEW, PAGES, PROCESSED, RETURNING, ROOT, TABLES
 
 FIGURES = ROOT / "results/figures"
 VISITOR_CODES = {NEW: 0, RETURNING: 1}
@@ -31,8 +31,10 @@ def summarize_activity(sessions):
     )
     summary["sessions"] = summary["sessions"].astype(int)
     summary["iqr"] = summary["p75"] - summary["p25"]
+    summary["activity_unit"] = summary.index.map(ACTIVITY_UNITS)
     return summary[
-        ["sessions", "mean", "sample_sd", "min", "p05", "p25", "median", "p75", "p95", "p99", "max", "iqr"]
+        ["activity_unit", "sessions", "mean", "sample_sd", "min",
+         "p05", "p25", "median", "p75", "p95", "p99", "max", "iqr"]
     ]
 
 
@@ -49,11 +51,13 @@ def plot_distributions(sessions):
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.5), layout="constrained")
     fig.suptitle("Distributions of Browsing Activity", fontsize=17, fontweight="bold")
     histograms = (
-        (DURATION, "Recorded time (seconds, log scale)", "#80B5E8"),
+        (DURATION, "Recorded time (minutes, log scale)", "#80B5E8"),
         (PAGES, "Product-page visits (log scale)", "#9B88DE"),
     )
     for ax, (variable, xlabel, color) in zip(axes, histograms, strict=True):
         values = sessions[variable]
+        if variable == DURATION:
+            values = values / 60
         edges = np.geomspace(values.min(), values.max(), num=27)
         if variable == PAGES:
             # Integer boundaries keep the count bins distinct at low activity levels.
