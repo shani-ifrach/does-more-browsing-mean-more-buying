@@ -70,6 +70,22 @@ In a supplementary check, applying the primary cutoffs to all new and returning 
 
 [Figure 3. Purchase probability across browsing activity levels](results/figures/03_purchase_by_activity.png)
 
+## Browsing activity and purchase probability by visitor type
+
+Returning sessions had higher median activity on both measures. Their observed purchase rate was lower than that of new sessions.
+
+| Measure | New visitors (n = 1,652) | Returning visitors (n = 9,855) |
+| --- | ---: | ---: |
+| Median duration, minutes (25th–75th percentile) | 7.12 (3.04–14.35) | 12.34 (4.33–28.40) |
+| Median product-page visits (25th–75th percentile) | 13 (7–23) | 21 (9–44) |
+| Purchases and purchase rate | 417 (25.24%) | 1,462 (14.84%) |
+
+The two-sided Mann–Whitney tests found differences in the distributions for duration (adjusted p = 4.02 × 10⁻⁵⁸) and page visits (adjusted p = 1.38 × 10⁻⁶³). The returning-versus-new pairwise activity effects were 0.624 for duration and 0.629 for page visits, with ties counted as half. The two-group purchase GLRT gave G² = 101.56 with one degree of freedom (p = 6.92 × 10⁻²⁴). The new-minus-returning purchase-rate difference was 10.41 percentage points (approximate 95% CI 8.20–12.62).
+
+These marginal comparisons combine sessions at different activity levels. They motivate comparing visitor types within the same activity groups. See the [visitor-type methods](docs/visitor_type_methods.md) for model assumptions and interval calculations.
+
+[Figure 4. Browsing activity and purchase probability by visitor type](results/figures/04_activity_and_purchase_by_visitor_type.png)
+
 ## Research limitations
 
 The dataset documentation states that sessions were selected to represent different users. This design supports the working independence assumption by reducing concerns about repeated users. The source file contains no user identifiers, so the sample construction cannot be verified from the records. Shared conditions, such as traffic patterns within periods, can still induce dependence.
@@ -82,6 +98,7 @@ The data are observational and cover one e-commerce setting. Browsing metrics me
 - `src/prepare_data.py` validates the input and generates the samples and tables.
 - `src/explore_activity.py` summarizes the activity measures and generates the figures.
 - `src/activity_purchase.py` assigns activity levels and compares their purchase rates.
+- `src/compare_visitor_types.py` compares activity and purchase rates by visitor type.
 - `src/purchase_inference.py` contains the shared Bernoulli inference functions.
 - `results/tables/` contains the audit, exploratory and purchase-rate tables.
 - `results/figures/` contains the research figures.
@@ -93,6 +110,7 @@ python3 -m pip install -r requirements.txt
 python3 src/prepare_data.py
 python3 src/explore_activity.py
 python3 src/activity_purchase.py
+python3 src/compare_visitor_types.py
 ```
 
 In PyCharm, open the repository as a project, select a Python 3.14 interpreter, install the listed dependencies and run the scripts in the order shown. The preparation script writes two CSVs under `data/processed/`.

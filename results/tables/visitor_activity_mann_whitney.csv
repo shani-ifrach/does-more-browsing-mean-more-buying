@@ -1,0 +1,3 @@
+variable,n_returning,n_new,u_returning,probability_returning_higher_half_ties,p_value,family_alpha,alpha_per_test,p_value_bonferroni,reject_equal_distributions
+ProductRelated_Duration,9855,1652,10153805.0,0.6236804734018572,2.0079357014054252e-58,0.05,0.025,4.0158714028108504e-58,True
+ProductRelated,9855,1652,10248289.0,0.6294839949239763,6.88869912109284e-64,0.05,0.025,1.377739824218568e-63,True

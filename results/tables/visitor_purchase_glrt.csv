@@ -1,0 +1,2 @@
+groups,pooled_rate,restricted_log_likelihood,unrestricted_log_likelihood,glrt_statistic,degrees_of_freedom,p_value,min_expected_purchases,min_expected_non_purchases,comparison,difference_pp,difference_ci95_lower_pp,difference_ci95_upper_pp,alpha,reject_equal_rates
+2,0.16329190927261666,-5121.633625507913,-5070.851732788049,101.56378543972824,1,6.919890634437864e-24,269.75823411836274,1382.2417658816373,new_minus_returning,10.407021668920905,8.197834641405652,12.616208696436157,0.05,True

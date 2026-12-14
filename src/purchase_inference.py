@@ -60,8 +60,7 @@ def equal_purchase_probabilities(purchases, sessions):
     }
 
 
-def purchase_rate_interval(purchases, sessions, level=0.95):
-    """Return pointwise normal-approximation intervals for binomial proportions."""
+def _normal_rate_parameters(purchases, sessions, level):
     purchases, sessions = _validate_counts(purchases, sessions)
     level = np.asarray(level)
     if level.ndim != 0 or level.dtype.kind not in "iuf" or not 0 < level < 1:
@@ -69,5 +68,22 @@ def purchase_rate_interval(purchases, sessions, level=0.95):
     if np.any(purchases < 10) or np.any(sessions - purchases < 10):
         raise ValueError("Normal intervals require at least ten purchases and non-purchases per group.")
     rate = purchases / sessions
-    margin = norm.isf((1 - level) / 2) * np.sqrt(rate * (1 - rate) / sessions)
+    variance = rate * (1 - rate) / sessions
+    return rate, variance, norm.isf((1 - level) / 2)
+
+
+def purchase_rate_interval(purchases, sessions, level=0.95):
+    """Return pointwise normal-approximation intervals for binomial proportions."""
+    rate, variance, critical_value = _normal_rate_parameters(purchases, sessions, level)
+    margin = critical_value * np.sqrt(variance)
     return rate - margin, rate + margin
+
+
+def purchase_rate_difference(purchases, sessions, level=0.95):
+    """Estimate the first group's rate minus the second with an unpooled interval."""
+    rates, variances, critical_value = _normal_rate_parameters(purchases, sessions, level)
+    if rates.shape != (2,):
+        raise ValueError("A purchase-rate difference requires exactly two groups.")
+    difference = rates[0] - rates[1]
+    margin = critical_value * np.sqrt(variances.sum())
+    return difference, difference - margin, difference + margin

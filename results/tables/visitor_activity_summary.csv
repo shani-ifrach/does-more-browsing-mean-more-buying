@@ -1,0 +1,5 @@
+visitor_type,variable,activity_unit,sessions,mean,sample_sd,p25,median,p75,iqr
+New_Visitor,ProductRelated_Duration,seconds,1652,652.5728463034262,769.1860673790954,182.1875,427.04166665,861.0413095,678.8538095
+New_Visitor,ProductRelated,page_visits,1652,18.489709443099272,18.62185180545057,7.0,13.0,23.0,16.0
+Returning_Visitor,ProductRelated_Duration,seconds,9855,1380.4856556906375,2067.6401590346254,259.70833335,740.5,1703.9509925,1444.24265915
+Returning_Visitor,ProductRelated,page_visits,9855,36.3923896499239,47.82720151240499,9.0,21.0,44.0,35.0
