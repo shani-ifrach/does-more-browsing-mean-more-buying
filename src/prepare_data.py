@@ -2,10 +2,10 @@
 
 import csv
 import hashlib
-from collections import Counter
+from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from statistics import quantiles
+from statistics import mean, median, quantiles
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "data/raw/online_shoppers_intention.csv"
@@ -117,10 +117,23 @@ def write_temporal_audit(sample_groups):
     cross_tab = []
     for sample_name, visitor_type, rows in sample_groups:
         for period, levels in periods:
-            outcomes = Counter((row[period], row["Revenue"]) for row in rows)
+            groups = defaultdict(list)
+            for row in rows:
+                groups[row[period]].append(row)
             for level in levels:
-                metrics = temporal_counts(outcomes[level, 1], outcomes[level, 0], len(rows))
-                margins.append((sample_name, visitor_type, period, level, *metrics))
+                group = groups[level]
+                total = len(group)
+                purchases = sum(row["Revenue"] for row in group)
+                share = total / len(rows) if rows else ""
+                rate_pct = f"{100 * purchases / total:.6f}" if total else ""
+                activity = ("", "", "", "")
+                if period != "Month" and group:
+                    durations = [row[DURATION] for row in group]
+                    page_counts = [row[PAGES] for row in group]
+                    activity = (f"{mean(durations) / 60:.6f}", f"{median(durations) / 60:.6f}",
+                                f"{mean(page_counts):.6f}", f"{median(page_counts):.6f}")
+                margins.append((sample_name, visitor_type, period, level, total, purchases,
+                                total - purchases, share, rate_pct, *activity))
 
         outcomes = Counter((row["Calendar_Quarter"], row["Weekend"], row["Revenue"]) for row in rows)
         for quarter in QUARTERS:
@@ -129,11 +142,13 @@ def write_temporal_audit(sample_groups):
                                           outcomes[quarter, weekend, 0], len(rows))
                 cross_tab.append((sample_name, visitor_type, quarter, weekend, *metrics))
 
-    measures = ("sessions", "purchases", "non_purchases", "session_share", "purchase_rate")
+    measures = ("sessions", "purchases", "non_purchases", "session_share")
     write_table(TABLES / "temporal_sample_profile.csv",
-                ("sample", "visitor_type", "period", "level", *measures), margins)
+                ("sample", "visitor_type", "period", "level", *measures, "purchase_rate_pct",
+                 "mean_duration_minutes", "median_duration_minutes", "mean_page_visits",
+                 "median_page_visits"), margins)
     write_table(TABLES / "quarter_by_weekend.csv",
-                ("sample", "visitor_type", "calendar_quarter", "weekend", *measures), cross_tab)
+                ("sample", "visitor_type", "calendar_quarter", "weekend", *measures, "purchase_rate"), cross_tab)
 
 
 def temporal_counts(purchases, non_purchases, group_size):

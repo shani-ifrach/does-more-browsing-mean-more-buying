@@ -1,5 +1,6 @@
-variable,ProductRelated_Duration,ProductRelated,Revenue,VisitorType
-ProductRelated_Duration,1.000000,0.859556,0.195156,0.150232
-ProductRelated,0.859556,1.000000,0.175701,0.157318
-Revenue,0.195156,0.175701,1.000000,-0.098725
-VisitorType,0.150232,0.157318,-0.098725,1.000000
+variable,ProductRelated_Duration,ProductRelated,Revenue,VisitorType,Weekend
+ProductRelated_Duration,1.000000,0.859556,0.195156,0.150232,0.015139
+ProductRelated,0.859556,1.000000,0.175701,0.157318,0.023622
+Revenue,0.195156,0.175701,1.000000,-0.098725,0.027021
+VisitorType,0.150232,0.157318,-0.098725,1.000000,-0.045841
+Weekend,0.015139,0.023622,0.027021,-0.045841,1.000000

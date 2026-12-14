@@ -19,6 +19,7 @@ LABELS = {
     PAGES: "Product-page visits",
     "Revenue": "Purchase",
     "VisitorType": "Returning visitor",
+    "Weekend": "Weekend",
 }
 PERCENTILES = (5, 25, 50, 75, 95, 99)
 
@@ -41,6 +42,8 @@ def summarize_activity(sessions):
 def spearman_matrix(sessions):
     coded = sessions.loc[:, list(LABELS)].copy()
     coded["VisitorType"] = coded["VisitorType"].map(VISITOR_CODES)
+    if not coded["Weekend"].isin((0, 1)).all():
+        raise ValueError("Weekend must be encoded as 0 for weekdays or 1 for weekends.")
     if coded.isna().any().any() or coded.nunique().lt(2).any():
         raise ValueError("The correlation matrix requires complete, varying study variables.")
     # Average ranks assign equal values the same position, including binary outcomes.
@@ -77,7 +80,7 @@ def plot_distributions(sessions):
 
 
 def plot_correlations(matrix):
-    fig, ax = plt.subplots(figsize=(7.3, 5.1), layout="constrained")
+    fig, ax = plt.subplots(figsize=(8.1, 5.9), layout="constrained")
     fig.suptitle("Spearman Correlation Matrix", fontsize=17, fontweight="bold")
     cmap = LinearSegmentedColormap.from_list(
         "spearman", ["#B9683E", "#FAF7F4", "#386BA3"]
@@ -91,7 +94,7 @@ def plot_correlations(matrix):
     ax.spines[:].set_visible(False)
     for (row, column), value in np.ndenumerate(values):
         color = "white" if abs(value) >= 0.75 else "#172638"
-        ax.text(column, row, f"{value:.2f}", ha="center", va="center", color=color)
+        ax.text(column, row, f"{value:.3f}", ha="center", va="center", color=color)
     fig.colorbar(image, ax=ax, label="Spearman rank correlation", ticks=[-1, -0.5, 0, 0.5, 1])
     fig.savefig(FIGURES / "02_spearman_correlations.png", dpi=320)
     plt.close(fig)

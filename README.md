@@ -45,24 +45,41 @@ Among the 738 excluded new and returning sessions, 38 had no product-page visits
 
 ### Calendar coverage
 
-`Month` and `Weekend` passed the existing missing-value and category checks. The [temporal sample profile](results/tables/temporal_sample_profile.csv) shows month, quarter and weekend counts for the source, the broader sample and the primary sample. The [quarter-by-weekend table](results/tables/quarter_by_weekend.csv) shows joint counts for the same samples. Both tables include results by visitor type and overall. `session_share` divides the cell count by the total in its sample and visitor group. `purchase_rate` divides purchases by sessions in the cell and is blank for empty cells.
+`Month` and `Weekend` passed the existing missing-value and category checks. The [temporal sample profile](results/tables/temporal_sample_profile.csv) shows month, quarter and weekend counts for the source, the broader sample and the primary sample. The [quarter-by-weekend table](results/tables/quarter_by_weekend.csv) shows joint counts for the same samples. Both tables include results by visitor type and overall. `session_share` is the proportion of sessions in the relevant sample and visitor group. The temporal profile reports `purchase_rate_pct` as a percentage. The joint audit reports `purchase_rate` as a proportion. Rates are blank for empty cells.
 
 January and April have no sessions in the source file. Q1 and Q2 therefore represent the months observed within each quarter. In the primary sample, Q4 accounts for 42.82% of all sessions, while Q3 accounts for 10.98%. These summaries document the available coverage for later comparisons by time context.
 
 ## Exploratory analysis
 
-Exploration uses the 11,507 sessions in the primary sample. The activity summary reports the mean, median, sample standard deviation, interquartile range and selected percentiles. The sample standard deviation uses the (n - 1) denominator, and percentiles use linear interpolation. The histograms show session counts within bins over each full observed range, with logarithmic activity axes. Duration is shown in minutes in the figures and descriptive table below. Duration bins are log-spaced, and page-visit bin edges are rounded to distinct integer boundaries. The CSV output retains the original seconds.
+Exploration describes product browsing and assesses whether purchase sessions tend to rank higher in recorded duration. It uses the 11,507 sessions in the primary sample. The activity summary reports the mean, median, sample standard deviation, interquartile range and selected percentiles. The sample standard deviation uses the (n - 1) denominator, and percentiles use linear interpolation. Each histogram shows the number of sessions in each bin, with a logarithmic horizontal axis to display the long upper tail. Duration is shown in minutes in the figure and table below. Duration bins are log-spaced, and page-visit bin edges are rounded to distinct integer boundaries. The [activity summary CSV](results/tables/browsing_activity_summary.csv) retains the original seconds.
 
 | Activity measure | Mean | Median | 25th–75th percentile | 95th percentile |
 | --- | ---: | ---: | ---: | ---: |
 | Product-page duration (minutes) | 21.27 | 11.22 | 4.06–26.01 | 74.01 |
 | Product-page visits | 33.82 | 20 | 9–40 | 113 |
 
-Both activity measures have long upper tails on their original scales. Their rank correlation is 0.860, indicating that sessions with more product-page visits generally had longer recorded duration. This motivates examining the duration–purchase association among visits with comparable page counts.
+The mean exceeds the median for both measures, consistent with their long upper tails.
 
-The Spearman matrix uses Pearson correlations of average ranks, giving tied values the same average rank. Purchase is coded as 1 and no purchase as 0. Visitor type is coded as 1 for returning and 0 for new. Purchase had positive rank associations with duration (0.195) and page visits (0.176). Returning visitor status was positively associated with both activity measures (0.150 and 0.157) and negatively associated with purchase (−0.099). For the two binary variables, ranking preserves the Pearson correlation of their 0/1 indicators. These coefficients describe the direction and strength of sample associations. The matrix leaves open how purchase rates vary across different activity levels.
+The [Spearman matrix](results/tables/spearman_correlations.csv) uses Pearson correlations of ranks, assigning tied values their average rank. All five variables use the same 11,507 sessions. Purchase, returning visitor status and weekend are coded as 1, with 0 for no purchase, new visitor or weekday, respectively. For two binary variables, ranking preserves the Pearson correlation of their 0/1 indicators. Month and calendar quarter are used to describe time groups and to compare the duration–purchase association within calendar quarters.
+
+The positive duration–purchase coefficient (0.195) means that sessions ending in a purchase tended to rank higher in recorded duration. Page visits also showed a positive association with purchase (0.176). The largest off-diagonal coefficient (0.860) was between duration and page visits. Sessions with more product-page visits generally ranked higher in duration, motivating a comparison among sessions with similar page counts. Returning sessions tended to rank higher in duration (0.150) and page visits (0.157), and their association with purchase was negative (−0.099). All coefficients are marginal. Grouped purchase rates quantify how purchase probability varies across the duration distribution.
 
 [Figure 1. Distributions of browsing activity](results/figures/01_browsing_distributions.png) · [Figure 2. Spearman correlation matrix](results/figures/02_spearman_correlations.png)
+
+### Browsing and purchases by visit timing
+
+The temporal sample profile includes means and medians for duration in minutes and page visits by day type and by quarter. The overall primary-sample medians and purchase percentages are shown below.
+
+| Visit timing | Sessions | Median duration (minutes) | Median product-page visits | Purchase rate |
+| --- | ---: | ---: | ---: | ---: |
+| Weekday | 8,781 | 11.08 | 19 | 15.77% |
+| Weekend | 2,726 | 11.68 | 21 | 18.12% |
+| Calendar Q1 | 1,917 | 7.97 | 14 | 10.17% |
+| Calendar Q2 | 3,399 | 9.93 | 19 | 11.59% |
+| Calendar Q3 | 1,264 | 10.52 | 22 | 17.64% |
+| Calendar Q4 | 4,927 | 13.99 | 23 | 21.66% |
+
+Weekend has small marginal rank correlations with duration (0.015), page visits (0.024), purchase (0.027) and returning visitor status (−0.046). Median activity and purchase rates also vary across the observed quarters. The descriptive comparisons motivate examining purchase rates at common duration levels within each visitor type, day type and quarter, alongside comparisons among visits with similar page counts.
 
 ## Purchase probability across browsing duration levels
 
