@@ -2,13 +2,13 @@
 
 ## Project overview
 
-**Research question.** Are the most active visitors on an e-commerce website also the most likely to make a purchase?
+**Research question.** How is product browsing duration associated with purchase probability, and does this relationship persist across different visitor and session characteristics?
 
-Browsing activity is measured using recorded time on product-related pages and the number of product-related page visits. The primary analysis concerns sessions from new and returning visitors with positive recorded product-page duration. Both activity measures are examined separately in this same set of sessions. The research question was motivated by preliminary exploration of this dataset.
+Recorded time on product-related pages is the primary measure of interest. The number of product-related page visits describes the extent of browsing, and visitor type, weekday or weekend, and calendar quarter describe the session context. The primary sample consists of new and returning visitor sessions with positive recorded product-page duration. The research question was motivated by preliminary exploration of this dataset.
 
 ## Dataset and variables
 
-The **Online Shoppers Purchasing Intention** dataset contains sessions observed over one year. Dataset documentation describes the construction of the sample and the use of navigation actions to record browsing features. The source CSV contains one row per session. Each prepared dataset retains four variables.
+The **Online Shoppers Purchasing Intention** dataset contains sessions observed over a one-year period. Dataset documentation describes the construction of the sample and the use of navigation actions to record browsing features. The source CSV contains one row per session. The prepared samples contain the following study variables.
 
 | Variable | Definition |
 | --- | --- |
@@ -16,6 +16,9 @@ The **Online Shoppers Purchasing Intention** dataset contains sessions observed 
 | `ProductRelated_Duration` | Recorded time spent on product-related pages during the session, in seconds |
 | `ProductRelated` | Number of product-related page visits recorded during the session |
 | `VisitorType` | Recorded visitor category, with new and returning visitors as the comparison groups |
+| `Month` | Calendar month of the session, using the labels in the source CSV |
+| `Weekend` | Whether the session occurred on a weekend, encoded as 1 for weekends and 0 for weekdays |
+| `Calendar_Quarter` | Quarter derived from `Month` using the fixed calendar boundaries January–March (Q1), April–June (Q2), July–September (Q3) and October–December (Q4) |
 
 The source CSV is included unchanged. The dataset is listed on [Kaggle](https://www.kaggle.com/datasets/imakash3011/online-shoppers-purchasing-intention-dataset) and documented by the [UCI Machine Learning Repository](https://doi.org/10.24432/C5F88Q). The included CSV matches the CSVs in the saved Kaggle and official UCI downloads byte for byte. The Kaggle download metadata identifies dataset archive 1541571 and bundle 2542239. The audit records the shared SHA-256 digest.
 
@@ -34,11 +37,17 @@ The audit found 12,330 sessions and no missing cells or values outside the check
 | Other | 85 | 0 | 17 | 0 |
 | All | 12,330 | 38 | 717 | 11,507 |
 
-The new-versus-returning comparison covers 12,245 sessions. The 85 sessions labeled `Other` fall outside the two comparison groups and are excluded from both prepared samples.
+The new-versus-returning comparison covers 12,245 sessions. The 85 sessions labeled `Other` appear in the source audit only.
 
 The shared primary sample contains 11,507 sessions. It is used for exploratory summaries, rank correlations, activity cutoffs, purchase rates, confidence intervals, and hypothesis tests for both measures. Every session with zero recorded product-page duration is excluded from these calculations, including analyses of page visits. Using the same sessions for both measures keeps the composition of the sample consistent.
 
-Among the 738 excluded new and returning sessions, 38 had no product-page visits and 700 recorded at least one. The timing mechanism behind these zeros is uncertain. The complete set of 12,245 new and returning sessions is used for the data audit and a supplementary sensitivity check of the positive-duration restriction.
+Among the 738 excluded new and returning sessions, 38 had no product-page visits and 700 recorded at least one. A zero therefore leaves the actual duration unclear for many visits with page activity. Restricting the primary sample to positive recorded duration makes the duration groups easier to interpret. The broader sample supports the audit and the supplementary sensitivity check. Its observed purchase rate is 15.45%, compared with 16.33% in the primary sample. The filter excludes 42 of 1,694 new sessions (2.48%) and 696 of 10,551 returning sessions (6.60%).
+
+### Calendar coverage
+
+`Month` and `Weekend` passed the existing missing-value and category checks. The [temporal sample profile](results/tables/temporal_sample_profile.csv) shows month, quarter and weekend counts for the source, the broader sample and the primary sample. The [quarter-by-weekend table](results/tables/quarter_by_weekend.csv) shows joint counts for the same samples. Both tables include results by visitor type and overall. `session_share` divides the cell count by the total in its sample and visitor group. `purchase_rate` divides purchases by sessions in the cell and is blank for empty cells.
+
+January and April have no sessions in the source file. Q1 and Q2 therefore represent the months observed within each quarter. In the primary sample, Q4 accounts for 42.82% of all sessions, while Q3 accounts for 10.98%. These summaries document the available coverage for later comparisons by time context.
 
 ## Exploratory analysis
 
@@ -49,28 +58,28 @@ Exploration uses the 11,507 sessions in the primary sample. The activity summary
 | Product-page duration (minutes) | 21.27 | 11.22 | 4.06–26.01 | 74.01 |
 | Product-page visits | 33.82 | 20 | 9–40 | 113 |
 
-Both activity measures have long upper tails on their original scales. Their rank correlation is 0.860, indicating that sessions with more product-page visits generally had longer recorded duration.
+Both activity measures have long upper tails on their original scales. Their rank correlation is 0.860, indicating that sessions with more product-page visits generally had longer recorded duration. This motivates examining the duration–purchase association among visits with comparable page counts.
 
 The Spearman matrix uses Pearson correlations of average ranks, giving tied values the same average rank. Purchase is coded as 1 and no purchase as 0. Visitor type is coded as 1 for returning and 0 for new. Purchase had positive rank associations with duration (0.195) and page visits (0.176). Returning visitor status was positively associated with both activity measures (0.150 and 0.157) and negatively associated with purchase (−0.099). For the two binary variables, ranking preserves the Pearson correlation of their 0/1 indicators. These coefficients describe the direction and strength of sample associations. The matrix leaves open how purchase rates vary across different activity levels.
 
 [Figure 1. Distributions of browsing activity](results/figures/01_browsing_distributions.png) · [Figure 2. Spearman correlation matrix](results/figures/02_spearman_correlations.png)
 
-## Purchase probability across activity levels
+## Purchase probability across browsing duration levels
 
 For each browsing measure, the 20th, 40th, 60th and 80th percentiles were estimated from the primary sample using activity values alone. Identical activity values stayed together, which produced unequal group sizes for the page-visit counts. Purchase rates are shown with approximate pointwise 95% confidence intervals that treat the observed group boundaries as fixed. The intervals reflect purchase-rate uncertainty under that working model. Re-estimating the boundaries in another sample can change the intervals' target groups and coverage. See the [likelihood derivation and assumptions](docs/purchase_activity_methods.md).
 
-| Activity measure | Q1 | Q2 | Q3 | Q4 | Q5 |
+| Activity measure | Group 1 (lowest) | Group 2 | Group 3 | Group 4 | Group 5 (highest) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Product-page duration | 5.56% | 10.82% | 19.30% | 20.08% | 25.89% |
 | Product-page visits | 6.08% | 13.42% | 17.73% | 20.01% | 25.15% |
 
-Sample purchase rates rose across both sets of activity levels, with their highest values in Q5. Under the independent-session model, both generalized likelihood ratio tests rejected the hypothesis of a constant purchase probability over activity values. The tests used five activity groups and an asymptotic chi-square reference distribution with four degrees of freedom. For duration, G² = 479.29 and the Bonferroni-adjusted p-value was 4.04 × 10⁻¹⁰². For page visits, G² = 384.32 and the adjusted p-value was 1.36 × 10⁻⁸¹. The overall tests provide evidence of an association at the observed activity levels. The ordering of the rates, including the highest rate in Q5, is descriptive.
+Observed purchase rates rose from 5.56% in the shortest duration group to 25.89% in the longest. Under the independent-session model, the GLRT for duration gave G² = 479.29 and a Bonferroni-adjusted p-value of 4.04 × 10⁻¹⁰², providing evidence that purchase probabilities vary across duration groups. The ordering of the observed rates is descriptive. The supplementary analysis by page visits gave G² = 384.32 and an adjusted p-value of 1.36 × 10⁻⁸¹. Both tests used an asymptotic chi-square reference distribution with four degrees of freedom.
 
-In a supplementary check, applying the primary cutoffs to all new and returning sessions preserved the observed ordering. The lowest group's rate changed from 5.56% to 4.64% for duration and from 6.08% to 5.06% for page visits. The page-visit Q2 rate fell by 0.03 percentage points.
+In a supplementary check, applying the primary cutoffs to all new and returning sessions preserved the observed ordering. The lowest group's rate changed from 5.56% to 4.64% for duration and from 6.08% to 5.06% for page visits. The second page-visit group's rate fell by 0.03 percentage points.
 
 [Figure 3. Purchase probability across browsing activity levels](results/figures/03_purchase_by_activity.png)
 
-## Browsing activity and purchase probability by visitor type
+## Descriptive context by visitor type
 
 Returning sessions had higher median activity on both measures. Their observed purchase rate was lower than that of new sessions.
 
@@ -82,7 +91,7 @@ Returning sessions had higher median activity on both measures. Their observed p
 
 The two-sided Mann–Whitney tests found differences in the distributions for duration (adjusted p = 4.02 × 10⁻⁵⁸) and page visits (adjusted p = 1.38 × 10⁻⁶³). The returning-versus-new pairwise activity effects were 0.624 for duration and 0.629 for page visits, with ties counted as half. The two-group purchase GLRT gave G² = 101.56 with one degree of freedom (p = 6.92 × 10⁻²⁴). The new-minus-returning purchase-rate difference was 10.41 percentage points (approximate 95% CI 8.20–12.62).
 
-These marginal comparisons combine sessions at different activity levels. They motivate comparing visitor types within the same activity groups. See the [visitor-type methods](docs/visitor_type_methods.md) for model assumptions and interval calculations.
+These marginal comparisons combine sessions at different activity levels. The research question by visitor type concerns how purchase rates vary across the common duration groups within each visitor type. See the [visitor-type methods](docs/visitor_type_methods.md) for the assumptions and intervals of the marginal comparisons.
 
 [Figure 4. Browsing activity and purchase probability by visitor type](results/figures/04_activity_and_purchase_by_visitor_type.png)
 

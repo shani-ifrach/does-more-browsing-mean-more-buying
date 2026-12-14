@@ -19,7 +19,10 @@ PAGES = "ProductRelated"
 DURATION = "ProductRelated_Duration"
 ACTIVITY = (DURATION, PAGES)
 ACTIVITY_UNITS = {DURATION: "seconds", PAGES: "page_visits"}
-STUDY_COLUMNS = ("VisitorType", "Revenue", *ACTIVITY)
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "June", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+QUARTERS = ("Q1", "Q2", "Q3", "Q4")
+QUARTER_BY_MONTH = {month: QUARTERS[index // 3] for index, month in enumerate(MONTHS)}
+STUDY_COLUMNS = ("VisitorType", "Revenue", *ACTIVITY, "Month", "Weekend", "Calendar_Quarter")
 
 COUNTS = ("Administrative", "Informational", PAGES)
 CODES = ("OperatingSystems", "Browser", "Region", "TrafficType")
@@ -28,7 +31,7 @@ MEASUREMENTS = ("Administrative_Duration", "Informational_Duration", DURATION, "
 FRACTIONS = ("BounceRates", "ExitRates", "SpecialDay")
 BOOLEAN_VALUES = {"FALSE": 0, "TRUE": 1}
 CATEGORIES = {
-    "Month": ("Jan", "Feb", "Mar", "Apr", "May", "June", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+    "Month": MONTHS,
     "VisitorType": VISITOR_TYPES,
     "Weekend": BOOLEAN_VALUES,
     "Revenue": BOOLEAN_VALUES,
@@ -104,25 +107,49 @@ def sample_profile(sessions):
     )
 
 
-def write_audit(sessions, comparison, primary):
-    profiles = []
-    for sample_name, sample in (
-        ("source", sessions),
-        ("all_new_returning", comparison),
-        ("positive_duration", primary),
-    ):
-        groups = VISITOR_TYPES if sample_name == "source" else VISITOR_TYPES[:2]
-        profiles.append((sample_name, "All", *sample_profile(sample)))
-        for group in groups:
-            group_rows = [row for row in sample if row["VisitorType"] == group]
-            profiles.append((sample_name, group, *sample_profile(group_rows)))
+def write_temporal_audit(sample_groups):
+    periods = (
+        ("Month", MONTHS),
+        ("Calendar_Quarter", QUARTERS),
+        ("Weekend", (0, 1)),
+    )
+    margins = []
+    cross_tab = []
+    for sample_name, visitor_type, rows in sample_groups:
+        for period, levels in periods:
+            outcomes = Counter((row[period], row["Revenue"]) for row in rows)
+            for level in levels:
+                metrics = temporal_counts(outcomes[level, 1], outcomes[level, 0], len(rows))
+                margins.append((sample_name, visitor_type, period, level, *metrics))
 
+        outcomes = Counter((row["Calendar_Quarter"], row["Weekend"], row["Revenue"]) for row in rows)
+        for quarter in QUARTERS:
+            for weekend in (0, 1):
+                metrics = temporal_counts(outcomes[quarter, weekend, 1],
+                                          outcomes[quarter, weekend, 0], len(rows))
+                cross_tab.append((sample_name, visitor_type, quarter, weekend, *metrics))
+
+    measures = ("sessions", "purchases", "non_purchases", "session_share", "purchase_rate")
+    write_table(TABLES / "temporal_sample_profile.csv",
+                ("sample", "visitor_type", "period", "level", *measures), margins)
+    write_table(TABLES / "quarter_by_weekend.csv",
+                ("sample", "visitor_type", "calendar_quarter", "weekend", *measures), cross_tab)
+
+
+def temporal_counts(purchases, non_purchases, group_size):
+    total = purchases + non_purchases
+    return (total, purchases, non_purchases, total / group_size if group_size else "",
+            purchases / total if total else "")
+
+
+def write_audit(sample_groups, sessions):
     write_table(
         TABLES / "sample_flow.csv",
         ("sample", "visitor_type", "sessions", "positive_duration", "zero_duration",
          "zero_duration_zero_pages", "zero_duration_positive_pages",
          "positive_duration_zero_pages", "purchases"),
-        profiles,
+        ((sample_name, visitor_type, *sample_profile(rows))
+         for sample_name, visitor_type, rows in sample_groups),
     )
 
     # Matching all source fields identifies repeated profiles without identifying visitors.
@@ -169,7 +196,23 @@ def main():
     if any(not any(row["VisitorType"] == group for row in primary) for group in (NEW, RETURNING)):
         raise ValueError("The primary sample must contain both visitor types.")
 
-    write_audit(sessions, comparison, primary)
+    for row in sessions:
+        row["Calendar_Quarter"] = QUARTER_BY_MONTH[row["Month"]]
+
+    sample_groups = []
+    for sample_name, sample in (
+        ("source", sessions),
+        ("all_new_returning", comparison),
+        ("positive_duration", primary),
+    ):
+        sample_groups.append((sample_name, "All", sample))
+        groups = VISITOR_TYPES if sample_name == "source" else VISITOR_TYPES[:2]
+        for group in groups:
+            group_rows = [row for row in sample if row["VisitorType"] == group]
+            sample_groups.append((sample_name, group, group_rows))
+
+    write_audit(sample_groups, sessions)
+    write_temporal_audit(sample_groups)
     write_sample(PROCESSED / "sessions_new_returning.csv", comparison)
     write_sample(PROCESSED / "sessions_positive_duration.csv", primary)
     print(f"Source: {len(sessions):,} | New and returning: {len(comparison):,} | Primary: {len(primary):,}")
