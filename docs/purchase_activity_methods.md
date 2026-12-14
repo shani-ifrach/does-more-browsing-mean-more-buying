@@ -6,54 +6,66 @@ The primary sample contains 11,507 new and returning sessions with strictly posi
 
 ## Duration groups
 
-The 20th, 40th, 60th and 80th percentiles were computed by linear interpolation over all 11,507 primary sessions. Cutoff selection uses recorded duration alone. The first group contains values up to and including the first cutoff. Each interior group uses a lower-exclusive and upper-inclusive interval. The last group contains all values above the last cutoff. Identical durations receive the same group assignment. Repeated or redundant cutoffs are collapsed whenever they would produce empty groups. The primary sample supported five groups. The primary CSV reports exact cutoffs and observed group ranges, with durations in seconds. The figure displays observed duration ranges in minutes.
+The 20th, 40th, 60th and 80th percentiles were computed by linear interpolation over all 11,507 primary sessions. Cutoff selection uses recorded duration alone. The first group contains values up to and including the first cutoff. Each interior group uses a lower-exclusive and upper-inclusive interval. The last group contains all values above the last cutoff. Identical durations receive the same group assignment. Repeated or redundant cutoffs are collapsed whenever they would produce empty groups. The primary sample supported five groups. The [group results](../results/tables/purchase_by_activity.csv) report exact cutoffs and observed group ranges in seconds. The [figure](../results/figures/03_purchase_by_activity.png) displays observed ranges in minutes.
 
 ## Bernoulli model and maximum likelihood
 
-The working model treats the observed duration groups as given and models sessions as independent, with a common purchase probability within each group. For a fixed duration interval, this probability describes a randomly drawn eligible session in that interval. Let $Y_{ij}$ be the purchase indicator for session $i$ in group $j$. It takes value 1 for purchase and 0 otherwise, with $Y_{ij} \sim \mathrm{Bernoulli}(p_j)$. Let $n_j$ be the number of sessions in group $j$, $x_j=\sum_i Y_{ij}$ the number of purchases, and $k$ the number of groups. Then $x_j$ is an observed count from the modeled $\operatorname{Binomial}(n_j,p_j)$ distribution.
+The working model treats the observed duration groups as given. Sessions are independent and each session in group *j* has a Bernoulli outcome, coded 1 for purchase and 0 otherwise.
+
+| Symbol | Meaning |
+| --- | --- |
+| `k` | Number of duration groups |
+| `n[j]` | Number of sessions in group *j* |
+| `x[j]` | Observed purchases in group *j* |
+| `p[j]` | Purchase probability in group *j* |
+| `p̂[j]` | Estimated purchase probability in group *j* |
+
+The purchase count in group *j* has a binomial distribution with `n[j]` trials and success probability `p[j]` under this model.
 
 For the observed session indicators, the likelihood and log likelihood are
 
-$$
-L(p_1,\ldots,p_k)=\prod_{j=1}^k p_j^{x_j}(1-p_j)^{n_j-x_j},
-\qquad
-\ell(p_1,\ldots,p_k)=\sum_{j=1}^k
-\left[x_j\log(p_j)+(n_j-x_j)\log(1-p_j)\right].
-$$
+```text
+L = product over j of p[j]^x[j] × (1 − p[j])^(n[j] − x[j])
+ℓ = sum over j of [x[j] log(p[j]) + (n[j] − x[j]) log(1 − p[j])]
+```
 
-For $0<x_j<n_j$, differentiate with respect to $p_j$.
+For `0 < x[j] < n[j]`, differentiate with respect to `p[j]`.
 
-$$
-\frac{\partial \ell}{\partial p_j}
-=\frac{x_j}{p_j}-\frac{n_j-x_j}{1-p_j}
-=\frac{x_j-n_jp_j}{p_j(1-p_j)}.
-$$
+```text
+First derivative  = x[j]/p[j] − (n[j] − x[j])/(1 − p[j])
+                  = (x[j] − n[j] × p[j]) / (p[j] × (1 − p[j]))
+Second derivative = −x[j]/p[j]² − (n[j] − x[j])/(1 − p[j])² < 0
+```
 
-The stationary point is $\widehat p_j=x_j/n_j$. It is the unique maximizer because the second derivative is $-x_j/p_j^2-(n_j-x_j)/(1-p_j)^2<0$. With zero or all purchases, the maximum occurs at the corresponding boundary, 0 or 1.
+Setting the first derivative to zero gives `p̂[j] = x[j] / n[j]`. The negative second derivative makes this the unique maximum. With zero or all purchases, the maximum occurs at the corresponding boundary, 0 or 1.
 
-Under a common rate $p$, write $X=\sum_jx_j$ and $N=\sum_j n_j$. The restricted log likelihood is $X\log p+(N-X)\log(1-p)$. Its derivative is $(X-Np)/[p(1-p)]$, so the restricted MLE is $\widehat p_0=X/N$, the pooled purchase rate.
+Under a common rate `p`, let `X` be the total purchases and `N` the total sessions. Setting the restricted derivative to zero gives the pooled estimate.
+
+```text
+Restricted log likelihood = X log(p) + (N − X) log(1 − p)
+Derivative                = (X − N × p) / (p × (1 − p))
+Pooled estimate           = p̂₀ = X / N
+```
 
 ## Generalized likelihood ratio test
 
-The hypotheses are
+```text
+H₀: All duration groups have the same purchase probability.
+H₁: At least two duration groups have different purchase probabilities.
+```
 
-$$
-H_0\colon p_1=\cdots=p_k, \qquad
-H_1\colon p_j\ne p_\ell\text{ for at least one pair }j,\ell.
-$$
+Let `L_full` be the likelihood with a separate estimate for each group and `L_null` the likelihood with the common pooled estimate. The corresponding log likelihoods are `ℓ_full` and `ℓ_null`.
 
-Using the unrestricted likelihood in the numerator, define $\lambda=L(\widehat\mathbf p)/L(\widehat p_0,\ldots,\widehat p_0)$. The statistic is
+```text
+λ  = L_full / L_null
+G² = 2 log(λ) = 2 × (ℓ_full − ℓ_null)
+```
 
-$$
-G^2=2\log\lambda
-=2\left[\ell(\widehat\mathbf p)-\ell(\widehat p_0,\ldots,\widehat p_0)\right].
-$$
+Under the null, the large-sample reference is a chi-square distribution with `k − 1` degrees of freedom because the unrestricted model has `k` free parameters and the restricted model has one. The approximation assumes independent sessions, a common probability strictly between zero and one, and sufficiently large groups. The code checks that the fitted purchase and non-purchase counts, `n[j] × p̂₀` and `n[j] × (1 − p̂₀)`, are each at least five in every group. The smallest fitted count was 375.73. Independence remains a modeling assumption given the absence of user identifiers and possible shared conditions.
 
-Under $H_0$, the regular large-sample reference distribution is $\chi^2_{k-1}$ because the unrestricted model has $k$ free parameters and the restricted model has one. The approximation assumes independence, an interior common probability, and sufficiently many observations in every group as the sample grows. With fixed nonempty groups, the equality restrictions are smooth and linearly independent. The audit computes fitted counts $n_j\widehat p_0$ and $n_j(1-\widehat p_0)$ for each group. The smallest fitted cell count was 375.73, and all observed groups contained purchases and non-purchases. Independence remains a modeling assumption given the absence of user identifiers and possible shared conditions.
+For the test calibration, the working null assumes that purchase probability is constant across eligible durations. Conditioning on the observed durations then fixes the group assignments, and the grouped purchase counts are independent binomials under the null. A different null that equates only the average probabilities within fixed population quintiles permits variation within those intervals and requires a separate calibration when the cutoffs are estimated from the sample.
 
-The cutoffs were fitted to the observed duration values. To justify the calibration, consider the null hypothesis that purchase probability is constant across all durations in the eligible population. Under this null and session independence, conditioning on the observed duration values fixes the group assignments and leaves a common Bernoulli purchase probability. The grouped purchase counts are then independent binomials under the null, supporting the large-sample chi-square approximation conditional on those activity values. This justification concerns the constant-probability null. A null that only equates the averages in fixed population quintiles allows probabilities to vary within those intervals and would require a separate argument when their cutoffs are estimated from the same sample.
-
-With $k=5$, the reference has four degrees of freedom. The p-value is the upper-tail probability of this reference distribution. The overall duration GLRT uses a significance level of 0.05.
+For the five pooled groups, G² was 479.29 with four degrees of freedom and an asymptotic p-value of 2.02 × 10⁻¹⁰². At the 0.05 significance level this provides evidence against a constant purchase probability across durations. The GLRT is an omnibus test for differences among groups. The direction and ordering of the observed rates are described by the estimates. [GLRT results](../results/tables/activity_purchase_glrt.csv)
 
 The GLRT and confidence interval calculations require finite whole-number counts, positive group sizes and purchase counts between zero and the corresponding group size. The confidence level must be strictly between zero and one.
 
@@ -61,21 +73,23 @@ The GLRT and confidence interval calculations require finite whole-number counts
 
 For each group, a pointwise approximate 95% confidence interval uses the normal approximation to the sample proportion.
 
-$$
-\widehat p_j\;\pm\; z_{0.975}
-\sqrt{\frac{\widehat p_j(1-\widehat p_j)}{n_j}}.
-$$
+```text
+Estimated variance of p̂[j] = p̂[j] × (1 − p̂[j]) / n[j]
+Estimated standard error   = √(estimated variance)
+Approximate 95% interval   = p̂[j] ± 1.96 × estimated standard error
+```
 
-The variance formula follows from the Bernoulli variance $p_j(1-p_j)$ and independence within groups. The formula substitutes the observed proportion for $p_j$. Every primary group recorded at least 128 purchases and at least 1,706 non-purchases. Under the working model with fixed boundaries, 95% refers to approximate coverage for one group probability across repeated samples. The calculation treats the observed cutoffs as fixed and omits uncertainty from estimating them. Coverage for the true population quintiles, or for all group probabilities jointly, would require a separate justification. The overall test addresses the constant-probability null, and the ranking of sample rates is descriptive.
+The variance formula follows from the Bernoulli variance `p[j] × (1 − p[j])` and independence within groups. The estimate substitutes the observed proportion for `p[j]`. The code requires at least ten observed purchases and ten observed non-purchases per group for the normal approximation. The minimum observed counts were 128 and 1,706, respectively. Each interval treats the empirical cutoff values as fixed and targets the purchase probability in the corresponding duration interval. Coverage for population-defined quintiles would need to account for cutoff estimation. Joint coverage across several rates would also require a separate calculation.
 
-The primary duration contrast is $\widehat p_5-\widehat p_1$. The upper-end contrast is $\widehat p_5-\widehat p_4$. Under the independent-session working model, the disjoint groups have independent proportions, so their variance estimates add. The pointwise interval for quintile 5 versus reference quintile $j$ is
+The primary duration contrast compares quintile 5 with quintile 1. The upper-end contrast compares quintile 5 with quintile 4. For each comparison, let *j* be the reference quintile. Under the independent-session working model, the two groups are disjoint, so their variance estimates add.
 
-$$
-(\widehat p_5-\widehat p_j)\;\pm\; z_{0.975}
-\sqrt{\frac{\widehat p_5(1-\widehat p_5)}{n_5}+\frac{\widehat p_j(1-\widehat p_j)}{n_j}}.
-$$
+```text
+Estimated difference = p̂[5] − p̂[j]
+Estimated variance   = estimated variance of p̂[5] + estimated variance of p̂[j]
+Approximate 95% interval = estimated difference ± 1.96 × √(estimated variance)
+```
 
-The estimate and interval limits are multiplied by 100 to express them in percentage points. The two intervals share quintile 5 and each has a pointwise confidence level under the fixed-cutoff approximation. The pooled duration boundaries are the reference for subsequent subgroup comparisons.
+The estimate and interval limits are multiplied by 100 to express them in percentage points. The two contrasts share quintile 5, so their estimates are dependent. Each interval has an approximate pointwise 95% confidence level under the fixed-cutoff model. The pooled duration boundaries are reused for subgroup comparisons. [Contrast results](../results/tables/duration_purchase_rate_contrasts.csv)
 
 ## Sensitivity analysis
 
@@ -84,4 +98,4 @@ The supplementary sensitivity check uses all 12,245 new and returning sessions a
 ## References
 
 - Geyer, C. J. (2020). *The Wilks, Wald, and Rao Tests*. [University of Minnesota](https://www.stat.umn.edu/geyer/8112/notes/tests.pdf)
-- Pennsylvania State University. *Inference for the Population Proportion*. [STAT 500](https://online.stat.psu.edu/stat500/Lesson05)
+- Pennsylvania State University. *STAT 500: Applied Statistics*. [Section 5.3, Inference for the Population Proportion](https://online.stat.psu.edu/stat500/Lesson05) and [Lesson 7, Comparing Two Population Parameters](https://online.stat.psu.edu/stat500/Lesson07).
