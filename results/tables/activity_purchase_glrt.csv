@@ -1,3 +1,2 @@
-variable,groups,pooled_rate,restricted_log_likelihood,unrestricted_log_likelihood,glrt_statistic,degrees_of_freedom,p_value,min_expected_purchases,min_expected_non_purchases,family_alpha,alpha_per_test,p_value_bonferroni,reject_equal_rates
-ProductRelated_Duration,5,0.16329190927261666,-5121.633625507913,-4881.9904036129665,479.2864437898934,4,2.021364988276732e-102,375.73468323629095,1925.2653167637093,0.05,0.025,4.042729976553464e-102,True
-ProductRelated,5,0.16329190927261666,-5121.633625507913,-4929.472272161257,384.3227066933123,4,6.781173341427324e-82,361.8548709481185,1854.1451290518817,0.05,0.025,1.3562346682854647e-81,True
+variable,groups,pooled_rate,restricted_log_likelihood,unrestricted_log_likelihood,glrt_statistic,degrees_of_freedom,p_value,min_expected_purchases,min_expected_non_purchases,alpha,reject_equal_rates
+ProductRelated_Duration,5,0.16329190927261666,-5121.633625507913,-4881.9904036129665,479.2864437898934,4,2.021364988276732e-102,375.73468323629095,1925.2653167637093,0.05,True

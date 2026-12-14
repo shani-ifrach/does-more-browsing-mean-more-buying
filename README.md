@@ -83,18 +83,27 @@ Weekend has small marginal rank correlations with duration (0.015), page visits 
 
 ## Purchase probability across browsing duration levels
 
-For each browsing measure, the 20th, 40th, 60th and 80th percentiles were estimated from the primary sample using activity values alone. Identical activity values stayed together, which produced unequal group sizes for the page-visit counts. Purchase rates are shown with approximate pointwise 95% confidence intervals that treat the observed group boundaries as fixed. The intervals reflect purchase-rate uncertainty under that working model. Re-estimating the boundaries in another sample can change the intervals' target groups and coverage. See the [likelihood derivation and assumptions](docs/purchase_activity_methods.md).
+This analysis estimates the overall association between recorded product-page duration and purchase probability across the 11,507 eligible sessions, before comparisons within visitor or session groups. The observational design supports an association interpretation.
 
-| Activity measure | Group 1 (lowest) | Group 2 | Group 3 | Group 4 | Group 5 (highest) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Product-page duration | 5.56% | 10.82% | 19.30% | 20.08% | 25.89% |
-| Product-page visits | 6.08% | 13.42% | 17.73% | 20.01% | 25.15% |
+The 20th, 40th, 60th and 80th percentiles were estimated from the primary sample using duration alone. Identical durations stayed together. Purchase rates are shown with approximate pointwise 95% confidence intervals that treat the observed group boundaries as fixed. Re-estimating the boundaries in another sample can change the intervals' target groups and coverage. See the [likelihood derivation and assumptions](docs/purchase_activity_methods.md).
 
-Observed purchase rates rose from 5.56% in the shortest duration group to 25.89% in the longest. Under the independent-session model, the GLRT for duration gave G² = 479.29 and a Bonferroni-adjusted p-value of 4.04 × 10⁻¹⁰², providing evidence that purchase probabilities vary across duration groups. The ordering of the observed rates is descriptive. The supplementary analysis by page visits gave G² = 384.32 and an adjusted p-value of 1.36 × 10⁻⁸¹. Both tests used an asymptotic chi-square reference distribution with four degrees of freedom.
+| Duration quintile | Duration bounds (minutes, rounded) | Sessions | Purchases | Purchase rate | Pointwise 95% CI |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Up to 3.07 | 2,302 | 128 | 5.56% | 4.62%–6.50% |
+| 2 | Above 3.07 up to 7.84 | 2,301 | 249 | 10.82% | 9.55%–12.09% |
+| 3 | Above 7.84 up to 15.57 | 2,301 | 444 | 19.30% | 17.68%–20.91% |
+| 4 | Above 15.57 up to 31.39 | 2,301 | 462 | 20.08% | 18.44%–21.71% |
+| 5 | Above 31.39 | 2,302 | 596 | 25.89% | 24.10%–27.68% |
 
-In a supplementary check, applying the primary cutoffs to all new and returning sessions preserved the observed ordering. The lowest group's rate changed from 5.56% to 4.64% for duration and from 6.08% to 5.06% for page visits. The second page-visit group's rate fell by 0.03 percentage points.
+The [group results](results/tables/purchase_by_activity.csv) retain the unrounded cutoffs in seconds. These pooled duration cutoffs define the duration levels for subsequent subgroup comparisons.
 
-[Figure 3. Purchase probability across browsing activity levels](results/figures/03_purchase_by_activity.png)
+Under the independent-session model, the GLRT gave G² = 479.29 and a p-value of 2.02 × 10⁻¹⁰² using an asymptotic chi-square reference distribution with four degrees of freedom. The result provides evidence that purchase probabilities vary across duration groups. The ordering of the observed rates is descriptive.
+
+The main contrast, quintile 5 minus quintile 1, was **20.33 percentage points** (pointwise 95% CI 18.31–22.35). Quintile 5 exceeded quintile 4 by **5.81 percentage points** (pointwise 95% CI 3.39–8.24). Both intervals use the unpooled normal approximation and treat the empirical cutoffs as fixed. The [contrast results](results/tables/duration_purchase_rate_contrasts.csv) report effect estimates and pointwise intervals.
+
+In a sensitivity check, applying the primary duration cutoffs to all new and returning sessions preserved the observed ordering. The lowest group's purchase rate changed from 5.56% to 4.64%.
+
+[Figure 3. Purchase probability by product-page duration](results/figures/03_purchase_by_activity.png)
 
 ## Descriptive context by visitor type
 
