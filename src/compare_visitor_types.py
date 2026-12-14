@@ -10,8 +10,9 @@ import pandas as pd
 from matplotlib.ticker import PercentFormatter
 from scipy.stats import mannwhitneyu
 
+from activity_purchase import read_pooled_duration_groups, summarize_groups, validate_pooled_duration_counts
 from explore_activity import summarize_activity
-from prepare_data import ACTIVITY, DURATION, NEW, PAGES, PROCESSED, RETURNING, ROOT, TABLES
+from prepare_data import ACTIVITY, DURATION, NEW, PROCESSED, RETURNING, ROOT, TABLES
 from purchase_inference import (
     equal_purchase_probabilities,
     purchase_rate_difference,
@@ -21,9 +22,10 @@ from purchase_inference import (
 VISITOR_TYPES = (NEW, RETURNING)
 VISITOR_LABELS = {NEW: "New", RETURNING: "Returning"}
 VISITOR_COLORS = {NEW: "#4B95A5", RETURNING: "#8E72C1"}
-FIGURE = ROOT / "results/figures/04_activity_and_purchase_by_visitor_type.png"
+DURATION_FIGURE = ROOT / "results/figures/05_duration_purchase_by_visitor_type.png"
 ACTIVITY_FAMILY_ALPHA = 0.05
 PURCHASE_ALPHA = 0.05
+DURATION_FAMILY_ALPHA = 0.05
 
 
 def compare_activity(visitors):
@@ -80,49 +82,71 @@ def compare_purchases(visitors):
     return summary, pd.DataFrame([result])
 
 
-def plot_summary(activity, purchases):
-    figure, axes = plt.subplots(1, 3, figsize=(12, 4.2), sharey=True, layout="constrained")
-    figure.suptitle(
-        "Browsing Activity and Purchase Probability by Visitor Type",
-        fontsize=17, fontweight="bold",
-    )
-    panel_data = (
-        (DURATION, activity[activity["variable"].eq(DURATION)], "Product-page duration",
-         "Minutes · median and middle 50%", "median", "p25", "p75", 60),
-        (PAGES, activity[activity["variable"].eq(PAGES)], "Product-page visits",
-         "Page visits · median and middle 50%", "median", "p25", "p75", 1),
-        ("purchase", purchases, "Purchase rate", "Rate and pointwise 95% CI",
-         "purchase_rate", "ci95_lower", "ci95_upper", 1),
-    )
-    for axis, (metric, items, title, xlabel, point, lower, upper, scale) in zip(axes, panel_data, strict=True):
-        for y, row in enumerate(items.to_dict("records")):
-            value, low, high = (row[column] / scale for column in (point, lower, upper))
-            color = VISITOR_COLORS[row["visitor_type"]]
-            axis.errorbar(
-                value, y, xerr=[[value - low], [high - value]], color=color, marker="o",
-                markersize=7, linewidth=2.5, capsize=5,
-            )
-            label = f"{value:.1%}" if metric == "purchase" else f"{value:.1f}" if metric == DURATION else f"{value:g}"
-            axis.annotate(
-                label, (value, y), xytext=(0, 10), textcoords="offset points",
-                ha="center", color="#172638", fontsize=10, fontweight="bold",
-            )
-        axis.set(xlabel=xlabel, xlim=(0, items[upper].max() / scale * 1.13))
-        axis.set_title(title, loc="left", fontweight="bold")
-        axis.set_axisbelow(True)
-        axis.grid(axis="x", color="#E6EBF0")
-        axis.spines[["top", "right"]].set_visible(False)
-        axis.tick_params(axis="y", length=0)
+def compare_duration_within_visitor_types(visitors):
+    pooled, cutoffs = read_pooled_duration_groups()
+    cells = pd.concat({
+        visitor: summarize_groups(visitors[visitor], DURATION, cutoffs).set_index("activity_group")
+        for visitor in VISITOR_TYPES
+    }, names=["visitor_type", "activity_group"])
+    count_columns = ["sessions", "purchases"]
+    validate_pooled_duration_counts(cells[count_columns].groupby(level="activity_group").sum(), pooled)
+    cells["non_purchases"] = cells["sessions"] - cells["purchases"]
+    lower, upper = purchase_rate_interval(cells["purchases"], cells["sessions"])
+    cells["purchase_rate_pct"] = 100 * cells["purchase_rate"]
+    cells["ci95_lower_pct"] = 100 * lower
+    cells["ci95_upper_pct"] = 100 * upper
 
-    labels = [
-        f"{VISITOR_LABELS[row.visitor_type]}\nn = {row.sessions:,}"
-        for row in purchases.itertuples()
-    ]
-    axes[0].set_yticks(range(len(VISITOR_TYPES)), labels)
-    axes[0].set_ylim(1.45, -0.5)
-    axes[-1].xaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
-    FIGURE.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(FIGURE, dpi=320, facecolor="white")
+    results = []
+    for visitor in VISITOR_TYPES:
+        group = cells.loc[visitor].reindex(pooled.index)
+        result = equal_purchase_probabilities(group["purchases"], group["sessions"])
+        extremes = group.loc[[5, 1]]
+        contrast, lower, upper = purchase_rate_difference(extremes["purchases"], extremes["sessions"])
+        adjusted = min(1.0, len(VISITOR_TYPES) * result["p_value"])
+        results.append({
+            "visitor_type": visitor, **result,
+            "p_value_bonferroni": adjusted,
+            "family_alpha": DURATION_FAMILY_ALPHA,
+            "reject_equal_rates": adjusted <= DURATION_FAMILY_ALPHA,
+            "q5_minus_q1_pp": 100 * contrast,
+            "q5_minus_q1_ci95_lower_pp": 100 * lower,
+            "q5_minus_q1_ci95_upper_pp": 100 * upper,
+        })
+    columns = [*count_columns, "non_purchases", "purchase_rate_pct", "ci95_lower_pct", "ci95_upper_pct"]
+    return cells[columns].reset_index(), pd.DataFrame(results), cutoffs
+
+
+def plot_duration_rates(cells, cutoffs):
+    figure, axis = plt.subplots(figsize=(8.6, 5.1), layout="constrained")
+    axis.set_title("Purchase Probability by Duration and Visitor Type", fontsize=15, fontweight="bold")
+    minutes = cutoffs / 60
+    ranges = [f"≤{minutes[0]:.2f}"]
+    ranges.extend(f"{a:.2f}–{b:.2f}" for a, b in zip(minutes[:-1], minutes[1:], strict=True))
+    ranges.append(f">{minutes[-1]:.2f}")
+    labels = [f"Q{i}\n{label}" for i, label in enumerate(ranges, 1)]
+    for visitor in VISITOR_TYPES:
+        group = cells.loc[cells["visitor_type"].eq(visitor)]
+        quintiles = group["activity_group"].to_numpy()
+        rates = group["purchase_rate_pct"].to_numpy()
+        color = VISITOR_COLORS[visitor]
+        axis.fill_between(quintiles, group["ci95_lower_pct"].to_numpy(), group["ci95_upper_pct"].to_numpy(),
+                          color=color, alpha=0.16, linewidth=0)
+        axis.plot(quintiles, rates, color=color, marker="o", markersize=5, linewidth=2,
+                  label=f"{VISITOR_LABELS[visitor]} visitors")
+
+    axis.set_xticks(range(1, 6), labels, fontsize=10)
+    axis.set_xlim(0.85, 5.15)
+    axis.set_ylim(0, cells["ci95_upper_pct"].max() + 4)
+    axis.set_xlabel("Pooled duration quintile (minutes, rounded)")
+    axis.set_ylabel("Purchase rate")
+    axis.yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
+    axis.set_axisbelow(True)
+    axis.grid(axis="y", color="#E6EBF0")
+    axis.spines[["top", "right"]].set_visible(False)
+    figure.legend(title="Shading: pointwise 95% confidence intervals",
+                  loc="outside lower center", ncols=2, frameon=False)
+    DURATION_FIGURE.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(DURATION_FIGURE, dpi=320, facecolor="white")
     plt.close(figure)
 
 
@@ -139,13 +163,16 @@ def main():
     visitors = dict(tuple(sessions.groupby("VisitorType")))
     summary, ranks = compare_activity(visitors)
     rates, purchase_test = compare_purchases(visitors)
+    duration_rates, duration_tests, cutoffs = compare_duration_within_visitor_types(visitors)
     TABLES.mkdir(parents=True, exist_ok=True)
     summary.to_csv(TABLES / "visitor_activity_summary.csv", index=False)
     ranks.to_csv(TABLES / "visitor_activity_mann_whitney.csv", index=False)
     rates.to_csv(TABLES / "visitor_purchase_rates.csv", index=False)
     purchase_test.to_csv(TABLES / "visitor_purchase_glrt.csv", index=False)
+    duration_rates.to_csv(TABLES / "visitor_duration_purchase_rates.csv", index=False)
+    duration_tests.to_csv(TABLES / "visitor_duration_purchase_inference.csv", index=False)
     with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 10, "axes.facecolor": "white"}):
-        plot_summary(summary, rates)
+        plot_duration_rates(duration_rates, cutoffs)
     print(f"Compared browsing and purchase rates by visitor type in {len(sessions):,} primary sessions.")
 
 

@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.ticker import PercentFormatter
 
-from activity_purchase import assign_activity_groups
+from activity_purchase import assign_activity_groups, read_pooled_duration_groups, validate_pooled_duration_counts
 from prepare_data import DURATION, PAGES, PROCESSED, ROOT, TABLES
 from purchase_inference import equal_purchase_probabilities, purchase_rate_difference, purchase_rate_interval
 
@@ -21,13 +21,8 @@ MIN_OUTCOME_COUNT = 10
 ALPHA = 0.05
 
 
-def tabulate_sessions(sessions, duration_summary):
-    cutoffs = duration_summary["upper_cutoff_inclusive"].dropna().to_numpy()
+def tabulate_sessions(sessions, duration_summary, cutoffs):
     quintiles = duration_summary.index
-    if quintiles.tolist() != [1, 2, 3, 4, 5] or len(cutoffs) != 4:
-        raise ValueError("Run the duration analysis to obtain the five pooled quintiles.")
-    if not np.isfinite(cutoffs).all() or np.any(np.diff(cutoffs) <= 0):
-        raise ValueError("Duration cutoffs must be finite and strictly increasing.")
     if (not sessions["Revenue"].isin((0, 1)).all()
             or not sessions["VisitorType"].isin(("New_Visitor", "Returning_Visitor")).all()):
         raise ValueError("The primary sample requires binary Revenue and new or returning visits.")
@@ -51,8 +46,7 @@ def tabulate_sessions(sessions, duration_summary):
     counts = ["sessions", "purchases"]
     cells[counts] = cells[counts].fillna(0).astype(int)
     recovered = cells[counts].groupby(level="duration_quintile").sum()
-    if not np.array_equal(recovered.to_numpy(), duration_summary[counts].to_numpy()):
-        raise ValueError("The primary sample and duration cutoffs must match the pooled results.")
+    validate_pooled_duration_counts(recovered, duration_summary)
 
     cells["non_purchases"] = cells["sessions"] - cells["purchases"]
     cells["purchase_rate_pct"] = 100 * cells["purchases"] / cells["sessions"].replace(0, np.nan)
@@ -136,9 +130,8 @@ def plot_rates(cells, duration_summary):
 
 def main():
     sessions = pd.read_csv(PROCESSED / "sessions_positive_duration.csv")
-    duration_summary = pd.read_csv(TABLES / "purchase_by_activity.csv", float_precision="round_trip")
-    duration_summary = duration_summary.loc[duration_summary["variable"].eq(DURATION)].set_index("activity_group")
-    cells = tabulate_sessions(sessions, duration_summary)
+    duration_summary, cutoffs = read_pooled_duration_groups()
+    cells = tabulate_sessions(sessions, duration_summary, cutoffs)
     inference = compare_within_bands(cells)
     cells.to_csv(TABLES / "duration_by_page_count.csv", index=False)
     inference.to_csv(TABLES / "duration_by_page_count_inference.csv", index=False)

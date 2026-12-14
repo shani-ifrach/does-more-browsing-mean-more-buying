@@ -119,7 +119,20 @@ Purchase probabilities varied across the supported duration quintiles in all thr
 
 [Purchase probability by duration at comparable page counts](results/figures/04_duration_at_comparable_page_counts.png)
 
-## Descriptive context by visitor type
+## Browsing duration and purchase probability across visitor types
+
+New and returning visitors are compared across the same five pooled duration quintiles defined in the overall analysis. The [quintile table](results/tables/visitor_duration_purchase_rates.csv) reports sessions, purchases, non-purchases, purchase percentages and pointwise 95% intervals for each visitor type and quintile.
+
+| Visitor type | Q1 | Q2 | Q3 | Q4 | Q5 | Q5 − Q1 (percentage points, 95% CI) | Bonferroni-adjusted GLRT p-value |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| New | 11.90% | 18.51% | 34.65% | 39.30% | 38.61% | 26.71 (16.72–36.70) | 2.12 × 10⁻²² |
+| Returning | 4.14% | 8.85% | 16.03% | 17.66% | 25.31% | 21.16 (19.13–23.19) | 4.91 × 10⁻⁹⁹ |
+
+The within-type GLRTs provide evidence that purchase probabilities vary across duration quintiles in both visitor types. The observed rates rose across all five quintiles among returning sessions. Among new sessions, the observed rate rose through Q4, then moved from 39.30% to 38.61% in Q5. The Q5 interval is wider for new sessions, with 101 visits compared with 2,201 returning visits. The differences between the two visitor curves and between their Q5 − Q1 estimates are descriptive. See the [methods](docs/visitor_type_methods.md) and [inference results](results/tables/visitor_duration_purchase_inference.csv).
+
+[Figure 5. Purchase probability by duration and visitor type](results/figures/05_duration_purchase_by_visitor_type.png)
+
+### Marginal comparisons by visitor type
 
 Returning sessions had higher median activity on both measures. Their observed purchase rate was lower than that of new sessions.
 
@@ -131,9 +144,7 @@ Returning sessions had higher median activity on both measures. Their observed p
 
 The two-sided Mann–Whitney tests found differences in the distributions for duration (adjusted p = 4.02 × 10⁻⁵⁸) and page visits (adjusted p = 1.38 × 10⁻⁶³). The returning-versus-new pairwise activity effects were 0.624 for duration and 0.629 for page visits, with ties counted as half. The two-group purchase GLRT gave G² = 101.56 with one degree of freedom (p = 6.92 × 10⁻²⁴). The new-minus-returning purchase-rate difference was 10.41 percentage points (approximate 95% CI 8.20–12.62).
 
-These marginal comparisons combine sessions at different activity levels. The research question by visitor type concerns how purchase rates vary across the common duration groups within each visitor type. See the [visitor-type methods](docs/visitor_type_methods.md) for the assumptions and intervals of the marginal comparisons.
-
-[Figure 4. Browsing activity and purchase probability by visitor type](results/figures/04_activity_and_purchase_by_visitor_type.png)
+These marginal comparisons combine sessions at different activity levels. The [overall purchase estimates](results/tables/visitor_purchase_rates.csv) include confidence intervals for each visitor type.
 
 ## Research limitations
 

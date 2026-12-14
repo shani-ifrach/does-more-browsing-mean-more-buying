@@ -36,6 +36,25 @@ def assign_activity_groups(values, cutoffs):
     return np.searchsorted(cutoffs, values, side="left") + 1
 
 
+def read_pooled_duration_groups():
+    """Load the shared duration quintiles and exact boundaries from the pooled analysis."""
+    groups = pd.read_csv(TABLES / "purchase_by_activity.csv", float_precision="round_trip")
+    groups = groups.loc[groups["variable"].eq(DURATION)].set_index("activity_group")
+    cutoffs = groups["upper_cutoff_inclusive"].dropna().to_numpy()
+    if groups.index.tolist() != [1, 2, 3, 4, 5] or len(cutoffs) != 4:
+        raise ValueError("Run the duration analysis to obtain the five pooled quintiles.")
+    if not np.isfinite(cutoffs).all() or np.any(np.diff(cutoffs) <= 0):
+        raise ValueError("Duration cutoffs must be finite and strictly increasing.")
+    return groups, cutoffs
+
+
+def validate_pooled_duration_counts(counts, pooled):
+    """Verify that a stratified analysis recovers the pooled session and purchase counts."""
+    columns = ["sessions", "purchases"]
+    if not counts.index.equals(pooled.index) or not np.array_equal(counts[columns], pooled[columns]):
+        raise ValueError("The primary sample and duration cutoffs must match the pooled results.")
+
+
 def summarize_groups(sessions, variable, cutoffs):
     group = assign_activity_groups(sessions[variable], cutoffs)
     summary = sessions.groupby(group).agg(

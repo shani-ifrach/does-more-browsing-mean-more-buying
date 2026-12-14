@@ -1,8 +1,16 @@
-# Browsing activity and purchase probability by visitor type
+# Browsing duration and purchase probability across visitor types
 
 ## Sample
 
-The analysis compares 1,652 sessions from new visitors with 9,855 from returning visitors. Both browsing measures and the purchase outcome use the same 11,507 sessions with positive recorded product-page duration. The comparisons are marginal across activity levels. Each record represents a session.
+The analysis uses 1,652 new and 9,855 returning sessions with positive recorded product-page duration. Each record represents a session. The within-type analysis and the marginal visitor comparisons use the same 11,507 sessions as the pooled duration analysis.
+
+## Purchase probability across duration quintiles within each visitor type
+
+The [pooled duration table](../results/tables/purchase_by_activity.csv) supplies the four unrounded cutoffs. A value equal to a cutoff belongs to the shorter-duration group. The two visitor types use identical cutoffs, and their session and purchase counts are reconciled with the pooled totals for every quintile.
+
+The [quintile table](../results/tables/visitor_duration_purchase_rates.csv) gives session and outcome counts, purchase percentages and pointwise 95% intervals for all ten cells. Each rate is the number of purchases divided by the number of sessions. Each visitor type has one GLRT comparing a common purchase probability with separate probabilities across its five duration quintiles. The test uses the [independent-session Bernoulli model and asymptotic chi-square calibration](purchase_activity_methods.md#generalized-likelihood-ratio-test) with four degrees of freedom. For calibration, conditioning on the observed durations and visitor types fixes group membership under the working null of a constant purchase probability across durations within that visitor type. Across the ten cells, the minimum observed purchase count was 39, the minimum non-purchase count was 62, and the smallest expected count under either fitted null was 25.49. These meet the checks used for the normal intervals and the chi-square approximation. The two within-type tests form one Bonferroni family at level 0.05. Each raw p-value is multiplied by two, with a maximum of 1. The marginal tests below address separate questions.
+
+The Q5 − Q1 contrast uses the [unpooled normal interval for a difference of proportions](purchase_activity_methods.md#confidence-intervals-and-duration-contrasts), expressed in percentage points. The intervals for individual rates and contrasts treat the observed pooled cutoffs as fixed and have pointwise coverage. The [figure](../results/figures/05_duration_purchase_by_visitor_type.png) shows one series per visitor type across the pooled duration quintiles. Each marker and its interval apply to one quintile. The shaded areas connect adjacent interval limits as a visual guide. The omnibus tests assess whether the rates are equal across quintiles and allow nonmonotonic patterns. Differences between visitor types at the same quintile are supplementary descriptive comparisons. Comparing the strength of the duration association between types would require a direct test of the contrast difference. [Within-type inference results](../results/tables/visitor_duration_purchase_inference.csv)
 
 ## Browsing activity
 
@@ -36,7 +44,7 @@ $$
 }.
 $$
 
-The sum inside the square root follows from the variance of a difference between independent proportions. Each group contains more than ten purchases and ten non-purchases. The figure shows intervals for the individual rates. The interval for the difference is reported in the purchase test table.
+The sum inside the square root follows from the variance of a difference between independent proportions. Each group contains more than ten purchases and ten non-purchases. The [purchase rate table](../results/tables/visitor_purchase_rates.csv) reports intervals for the individual rates. The interval for the difference is reported in the [purchase test table](../results/tables/visitor_purchase_glrt.csv).
 
 ## References
 
