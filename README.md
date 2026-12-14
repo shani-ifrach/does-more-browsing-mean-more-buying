@@ -36,6 +36,21 @@ The new-versus-returning comparison covers 12,245 sessions. The 85 sessions labe
 
 The primary sample contains the 11,507 new and returning sessions with positive recorded product-page duration. Both browsing measures use these same sessions. Among the 738 comparison sessions with zero duration, 38 also had no product-page visits, while 700 recorded at least one product-page visit. The zero durations are observed values of uncertain interpretation. The primary sample conditions on positive recorded duration to compare activity measures on the same set of sessions. The broader sample retains all zeros and provides the input for assessing sensitivity to this restriction.
 
+## Exploratory analysis
+
+Exploration uses the 11,507 sessions in the primary sample. The activity summary reports the mean, median, sample standard deviation, interquartile range and selected percentiles. The sample standard deviation uses the (n - 1) denominator, and percentiles use linear interpolation. The histograms show session counts within bins over each full observed range, with logarithmic activity axes. Duration bins are log-spaced, and page-visit bin edges are rounded to distinct integer boundaries.
+
+| Activity measure | Mean | Median | 25th–75th percentile | 95th percentile |
+| --- | ---: | ---: | ---: | ---: |
+| Product-page duration (seconds) | 1,275.98 | 673 | 243.44–1,560.84 | 4,440.59 |
+| Product-page visits | 33.82 | 20 | 9–40 | 113 |
+
+Both activity measures have long upper tails on their original scales. Their rank correlation is 0.860, indicating that sessions with more product-page visits generally had longer recorded duration.
+
+The Spearman matrix uses Pearson correlations of average ranks, giving tied values the same average rank. Purchase is coded as 1 and no purchase as 0. Visitor type is coded as 1 for returning and 0 for new. Purchase had positive rank associations with duration (0.195) and page visits (0.176). Returning visitor status was positively associated with both activity measures (0.150 and 0.157) and negatively associated with purchase (−0.099). For the two binary variables, ranking preserves the Pearson correlation of their 0/1 indicators. These coefficients describe the direction and strength of sample associations. The matrix leaves open how purchase rates vary across different activity levels.
+
+[Figure 1. Distributions of browsing activity](results/figures/01_browsing_distributions.png) · [Figure 2. Spearman correlation matrix](results/figures/02_spearman_correlations.png)
+
 ## Research limitations
 
 The dataset documentation states that sessions were selected to represent different users. This design supports the working independence assumption by reducing concerns about repeated users. The source file contains no user identifiers, so the sample construction cannot be verified from the records. Shared conditions, such as traffic patterns within periods, can still induce dependence.
@@ -46,15 +61,19 @@ The data are observational and cover one e-commerce setting. Browsing metrics me
 
 - `data/raw/` contains the original dataset.
 - `src/prepare_data.py` validates the input and generates the samples and tables.
-- `results/tables/` contains the data quality, sample flow and activity range audits.
+- `src/explore_activity.py` summarizes the activity measures and generates the figures.
+- `results/tables/` contains the audit and exploratory tables.
+- `results/figures/` contains the research figures.
 
-Use Python 3.14. Data preparation uses the standard library. From the repository root, run:
+Use Python 3.14. From the repository root, install the dependencies and run the analysis.
 
 ```bash
+python3 -m pip install -r requirements.txt
 python3 src/prepare_data.py
+python3 src/explore_activity.py
 ```
 
-In PyCharm, open the repository as a project, select a Python 3.14 interpreter and run `src/prepare_data.py`. The script locates the input relative to the repository and writes two CSVs under `data/processed/`:
+In PyCharm, open the repository as a project, select a Python 3.14 interpreter, install the listed dependencies and run the scripts in the order shown. The preparation script writes two CSVs under `data/processed/`.
 
 - `sessions_positive_duration.csv` contains the primary sample.
 - `sessions_new_returning.csv` contains the broader comparison sample.
