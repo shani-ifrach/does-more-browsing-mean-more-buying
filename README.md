@@ -105,6 +105,20 @@ In a sensitivity check, applying the primary duration cutoffs to all new and ret
 
 [Figure 3. Purchase probability by product-page duration](results/figures/03_purchase_by_activity.png)
 
+## Browsing duration and purchase probability at comparable page counts
+
+The rank association of 0.860 between duration and page visits motivates comparing purchase rates across duration levels within three page-count bands. This analysis uses the same 11,507 sessions and the same five pooled duration quintiles as the overall duration analysis. The [cell table](results/tables/duration_by_page_count.csv) gives observed duration ranges in minutes, session and outcome counts, and purchase percentages for all 15 cells. Pointwise 95% intervals and the figure are limited to cells with at least 100 sessions and ten observations of each outcome.
+
+| Product-page visits | Duration quintiles compared | Observed purchase rates in that order | Bonferroni-adjusted GLRT p-value |
+| --- | --- | --- | ---: |
+| 1–7 | Q1–Q3 | 5.35%, 7.64%, 11.63% | 0.0338 |
+| 8–26 | Q1–Q5 | 6.19%, 11.71%, 20.25%, 20.98%, 22.70% | 5.03 × 10⁻²³ |
+| 27+ | Q2–Q5 | 9.52%, 18.82%, 20.45%, 26.20% | 8.30 × 10⁻⁸ |
+
+Purchase probabilities varied across the supported duration quintiles in all three bands under the working model and the 0.05 family significance level. The 8–26 band supported the full duration contrast. Its purchase rate rose from 6.19% in Q1 (36 of 582 sessions) to 22.70% in Q5 (42 of 185), a difference of 16.52 percentage points (pointwise 95% CI 10.17–22.86). The outer bands support comparisons over narrower duration ranges. Page counts can still vary within each band, especially in the open-ended 27+ group. See the [methods and overlap assessment](docs/comparable_page_counts_methods.md) and the [inference results](results/tables/duration_by_page_count_inference.csv).
+
+[Purchase probability by duration at comparable page counts](results/figures/04_duration_at_comparable_page_counts.png)
+
 ## Descriptive context by visitor type
 
 Returning sessions had higher median activity on both measures. Their observed purchase rate was lower than that of new sessions.
@@ -133,6 +147,7 @@ The data are observational and cover one e-commerce setting. Browsing metrics me
 - `src/prepare_data.py` validates the input and generates the samples and tables.
 - `src/explore_activity.py` summarizes the activity measures and generates the figures.
 - `src/activity_purchase.py` assigns activity levels and compares their purchase rates.
+- `src/duration_at_comparable_page_counts.py` reuses the pooled duration groups to compare purchase rates within page-count bands.
 - `src/compare_visitor_types.py` compares activity and purchase rates by visitor type.
 - `src/purchase_inference.py` contains the shared Bernoulli inference functions.
 - `results/tables/` contains the audit, exploratory and purchase-rate tables.
@@ -145,6 +160,7 @@ python3 -m pip install -r requirements.txt
 python3 src/prepare_data.py
 python3 src/explore_activity.py
 python3 src/activity_purchase.py
+python3 src/duration_at_comparable_page_counts.py
 python3 src/compare_visitor_types.py
 ```
 

@@ -1,0 +1,19 @@
+# Browsing duration and purchase probability at comparable page counts
+
+## Sample and grouping
+
+The analysis uses the 11,507 positive-duration sessions from new and returning visitors. It reads the unrounded pooled duration cutoffs from the [duration results](../results/tables/purchase_by_activity.csv). The same cutoffs define Q1–Q5 in every page-count band. The cell totals are reconciled against the pooled duration totals before computing any estimates.
+
+The original five page-count bands had limited support across the full duration range. Based on the visit counts across duration quintiles, adjacent bands were merged into 1–7, 8–26 and 27+. The grouping criterion uses the distribution of page counts and duration. Counts equal to a cutoff of 7 or 26 go in the lower band. The [cell table](../results/tables/duration_by_page_count.csv) gives session counts, purchase and non-purchase counts, and observed duration ranges in minutes. The 8–26 band has 582 sessions in Q1 and 185 in Q5. The outer bands have limited coverage at one end: the 1–7 band has 6 sessions in Q5, and the 27+ band has 1 session in Q1.
+
+## Estimation and inference
+
+For a nonempty cell with $x$ purchases in $n$ visits, the Bernoulli maximum likelihood estimate is $x/n$. All nonempty cells have a descriptive rate. To limit sampling imprecision, inference focuses on cells with at least 100 visits. Under the binomial working model, 100 visits give a worst-case normal 95% half-width of about 9.8 percentage points for a single rate. Pointwise normal intervals also require at least ten observed purchases and ten non-purchases, consistent with the [shared duration methods](purchase_activity_methods.md#confidence-intervals-and-duration-contrasts). The figure uses a panel for each page-count band on a common scale. Only cells eligible for intervals are plotted, with gaps where estimates are omitted. The table retains all counts and observed rates, including sparse cells.
+
+Each page-count band has one GLRT comparing a common purchase probability with separate probabilities across its size-eligible duration quintiles. A test requires at least two such quintiles and fitted counts of at least five purchases and five non-purchases in every tested cell. The likelihood calculation reuses the independent-session Bernoulli model and the large-sample chi-square reference with $k-1$ degrees of freedom for $k$ tested quintiles. Conditioning on the observed activity values fixes the group assignments. The reference corresponds to the working null of a constant probability across the tested duration values within a band. The three within-band tests form one family at level 0.05, so Bonferroni multiplies each raw p-value by three, capped at one. The [inference table](../results/tables/duration_by_page_count_inference.csv) identifies the tested quintiles and the fitted counts used to check calibration.
+
+The Q5 − Q1 contrast uses the existing unpooled normal interval for two independent proportions when both cells meet the interval criteria. Only the 8–26 band meets these criteria. The pointwise intervals treat duration cutoffs as fixed and omit their estimation uncertainty. Comparing the strength of the duration association across bands would require a direct test of between-band differences.
+
+## Interpretation
+
+Each band covers a range of page counts, so some differences in count can remain within a band. The upper band is particularly broad. Results describe an observational association at comparable page counts, with coverage limited to supported duration quintiles. Other session characteristics may vary within the bands. Average duration per page measures time relative to browsing volume and would answer a different question from comparing total recorded duration within the same page-count band.
