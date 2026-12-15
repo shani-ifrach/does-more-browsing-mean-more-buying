@@ -1,5 +1,9 @@
 # Does More Browsing Mean More Buying?
 
+**Authors:** Shani Ifrach and Shoval Shalom
+
+**Course:** Statistical Theory
+
 ## Project overview
 
 **Research question.** How is product browsing duration associated with purchase probability, and does this relationship persist across different visitor and session characteristics?
@@ -209,11 +213,25 @@ Among 11,507 eligible sessions, the estimated purchase probability rose from 5.5
 - `results/tables/` contains the audit, exploratory and purchase-rate tables.
 - `results/figures/` contains the research figures as 320 DPI PNGs.
 
-Use Python 3.14. From the repository root, create and activate a virtual environment, install the dependencies and run the analysis.
+Clone the repository or download and extract its ZIP from GitHub. The tables and figures can be viewed directly under `results/`. To reproduce them, install Python 3.14 and open a terminal in the extracted or cloned project folder, where `requirements.txt` is located.
+
+**macOS and Linux**
 
 ```bash
 python3.14 -m venv .venv
 source .venv/bin/activate
+```
+
+**Windows Command Prompt**
+
+```bat
+py -3.14 -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+With the environment active, install the dependencies and run the scripts in this order. The original CSV is included in the repository.
+
+```bash
 python -m pip install -r requirements.txt
 python src/prepare_data.py
 python src/explore_activity.py
@@ -221,7 +239,13 @@ python src/activity_purchase.py
 python src/duration_at_comparable_page_counts.py
 python src/compare_visitor_types.py
 python src/duration_across_temporal_contexts.py
-PYTHONPATH=src python -m unittest discover -s tests
+```
+
+To run the automated checks on macOS or Linux, use `PYTHONPATH=src python -m unittest discover -s tests`. In Windows Command Prompt, use the following commands.
+
+```bat
+set "PYTHONPATH=src"
+python -m unittest discover -s tests
 ```
 
 In PyCharm, open the repository as a project, select a Python 3.14 interpreter, install the listed dependencies and run the scripts in the order shown. The preparation script writes two CSVs under `data/processed/`.
