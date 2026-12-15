@@ -10,6 +10,7 @@ import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.ticker import FuncFormatter
 
+from plot_style import DARK_PURPLE, DARK_TEAL, LAVENDER, PLOT_STYLE, SAGE, TEXT, WHITE, save_figure
 from prepare_data import ACTIVITY, ACTIVITY_UNITS, DURATION, NEW, PAGES, PROCESSED, RETURNING, ROOT, TABLES
 
 FIGURES = ROOT / "results/figures"
@@ -52,12 +53,13 @@ def spearman_matrix(sessions):
 
 def plot_distributions(sessions):
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.5), layout="constrained")
-    fig.suptitle("Distributions of Browsing Activity", fontsize=17, fontweight="bold")
+    fig.suptitle("Distributions of Product Browsing Activity")
     histograms = (
-        (DURATION, "Recorded time (minutes, log scale)", "#80B5E8"),
-        (PAGES, "Product-page visits (log scale)", "#9B88DE"),
+        (DURATION, "Duration (minutes, log scale)", SAGE, DARK_TEAL, "min"),
+        (PAGES, "Product-page visits (log scale)", LAVENDER, DARK_PURPLE, "visits"),
     )
-    for ax, (variable, xlabel, color) in zip(axes, histograms, strict=True):
+    for panel, ax, spec in zip("AB", axes, histograms, strict=True):
+        variable, xlabel, color, line_color, unit = spec
         values = sessions[variable]
         if variable == DURATION:
             values = values / 60
@@ -66,37 +68,47 @@ def plot_distributions(sessions):
             # Integer boundaries keep the count bins distinct at low activity levels.
             edges = np.unique(np.ceil(edges))
             edges[-1] = values.max() + 1
-        ax.hist(values, bins=edges, color=color, edgecolor="white", linewidth=0.8)
+        counts, _, _ = ax.hist(values, bins=edges, color=color, edgecolor=WHITE, linewidth=0.8)
+        median = values.median()
+        ax.axvline(median, color=line_color, linestyle="--", linewidth=1.6)
+        ax.set_ylim(0, counts.max() * 1.20)
+        ax.annotate(f"Median {median:,.2f} min" if unit == "min" else f"Median {median:g} visits",
+                    xy=(median, 0.93), xycoords=ax.get_xaxis_transform(),
+                    xytext=(6, 0), textcoords="offset points", color=line_color, va="center")
         ax.set_xscale("log")
         ax.set_xlim(edges[0], edges[-1])
         ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.3g}" if value < 1 else f"{value:,.0f}"))
-        ax.set_title(LABELS[variable], loc="left", fontweight="bold")
+        ax.set_title(f"{panel}. {LABELS[variable].capitalize()}", loc="left", fontweight="bold")
         ax.set(xlabel=xlabel, ylabel="Sessions")
         ax.set_axisbelow(True)
         ax.grid(axis="y")
         ax.spines[["top", "right"]].set_visible(False)
-    fig.savefig(FIGURES / "01_browsing_distributions.png", dpi=320)
+    save_figure(fig, FIGURES / "01_browsing_distributions.png")
     plt.close(fig)
 
 
 def plot_correlations(matrix):
     fig, ax = plt.subplots(figsize=(8.1, 5.9), layout="constrained")
-    fig.suptitle("Spearman Correlation Matrix", fontsize=17, fontweight="bold")
+    fig.suptitle("Spearman Correlation Matrix")
     cmap = LinearSegmentedColormap.from_list(
-        "spearman", ["#B9683E", "#FAF7F4", "#386BA3"]
+        "spearman", [DARK_PURPLE, LAVENDER, WHITE, SAGE, DARK_TEAL]
     )
     values = matrix.to_numpy()
-    image = ax.imshow(values, cmap=cmap, vmin=-1, vmax=1)
+    edges = np.arange(len(matrix) + 1) - 0.5
+    image = ax.pcolormesh(edges, edges, values, cmap=cmap, vmin=-1, vmax=1)
+    ax.set_aspect("equal")
+    ax.invert_yaxis()
     positions = range(len(matrix))
     ax.set_xticks(positions, [LABELS[column] for column in matrix], rotation=28, ha="right")
     ax.set_yticks(positions, [LABELS[column] for column in matrix])
     ax.tick_params(length=0)
     ax.spines[:].set_visible(False)
     for (row, column), value in np.ndenumerate(values):
-        color = "white" if abs(value) >= 0.75 else "#172638"
+        color = WHITE if abs(value) >= 0.80 else TEXT
         ax.text(column, row, f"{value:.3f}", ha="center", va="center", color=color)
-    fig.colorbar(image, ax=ax, label="Spearman rank correlation", ticks=[-1, -0.5, 0, 0.5, 1])
-    fig.savefig(FIGURES / "02_spearman_correlations.png", dpi=320)
+    bar = fig.colorbar(image, ax=ax, label="Spearman rank correlation", ticks=[-1, -0.5, 0, 0.5, 1])
+    bar.outline.set_visible(False)
+    save_figure(fig, FIGURES / "02_spearman_correlations.png")
     plt.close(fig)
 
 
@@ -115,9 +127,7 @@ def main():
     summary.to_csv(TABLES / "browsing_activity_summary.csv", index_label="variable", float_format="%.6f")
     correlations.to_csv(TABLES / "spearman_correlations.csv", index_label="variable", float_format="%.6f")
 
-    with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 10,
-                         "figure.facecolor": "white", "axes.facecolor": "white",
-                         "grid.color": "#E6EBF0"}):
+    with plt.rc_context(PLOT_STYLE):
         plot_distributions(sessions)
         plot_correlations(correlations)
     print(f"Exploratory analysis complete for {len(sessions):,} primary-sample sessions.")

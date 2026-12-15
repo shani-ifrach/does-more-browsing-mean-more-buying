@@ -51,7 +51,7 @@ January and April have no sessions in the source file. Q1 and Q2 therefore repre
 
 ## Exploratory analysis
 
-Exploration describes product browsing and assesses whether purchase sessions tend to rank higher in recorded duration. It uses the 11,507 sessions in the primary sample. The activity summary reports the mean, median, sample standard deviation, interquartile range and selected percentiles. The sample standard deviation uses the (n - 1) denominator, and percentiles use linear interpolation. Each histogram shows the number of sessions in each bin, with a logarithmic horizontal axis to display the long upper tail. Duration is shown in minutes in the figure and table below. Duration bins are log-spaced, and page-visit bin edges are rounded to distinct integer boundaries. The [activity summary CSV](results/tables/browsing_activity_summary.csv) retains the original seconds.
+Exploration describes product browsing and assesses whether purchase sessions tend to rank higher in recorded duration. It uses the 11,507 sessions in the primary sample. The activity summary reports the mean, median, sample standard deviation, interquartile range and selected percentiles. The sample standard deviation uses the (n - 1) denominator, and percentiles use linear interpolation. Each histogram shows the number of sessions in each bin, with a logarithmic horizontal axis to display the long upper tail. Duration is shown in minutes in the figure and table below. Duration bins are log-spaced, and page-visit bin edges are rounded to distinct integer boundaries. Dashed lines mark the medians, and both panels show the full observed range. The [activity summary CSV](results/tables/browsing_activity_summary.csv) retains the original seconds.
 
 | Activity measure | Mean | Median | 25th–75th percentile | 95th percentile |
 | --- | ---: | ---: | ---: | ---: |
@@ -107,7 +107,7 @@ In a sensitivity check, applying the primary duration cutoffs to all new and ret
 
 ## Browsing duration and purchase probability at comparable page counts
 
-The rank association of 0.860 between duration and page visits motivates comparing purchase rates across duration levels within three page-count bands. This analysis uses the same 11,507 sessions and the same five pooled duration quintiles as the overall duration analysis. The [cell table](results/tables/duration_by_page_count.csv) gives observed duration ranges in minutes, session and outcome counts, and purchase percentages for all 15 cells. Pointwise 95% intervals and the figure are limited to cells with at least 100 sessions and ten observations of each outcome.
+The rank association of 0.860 between duration and page visits motivates comparing purchase rates across duration levels within three page-count bands. This analysis uses the same 11,507 sessions and the same five pooled duration quintiles as the overall duration analysis. The [cell table](results/tables/duration_by_page_count.csv) gives observed duration ranges in minutes, session and outcome counts, and purchase percentages for all 15 cells. The figure plots rates and pointwise 95% intervals for cells with at least 100 sessions and ten observations of each outcome. Status labels identify omitted cells, with all counts and observed rates available in the cell table.
 
 | Product-page visits | Duration quintiles compared | Observed purchase rates in that order | Bonferroni-adjusted GLRT p-value |
 | --- | --- | --- | ---: |
@@ -117,11 +117,11 @@ The rank association of 0.860 between duration and page visits motivates compari
 
 Purchase probabilities varied across the supported duration quintiles in all three bands under the working model and the 0.05 family significance level. The 8–26 band supported the full duration contrast. Its purchase rate rose from 6.19% in Q1 (36 of 582 sessions) to 22.70% in Q5 (42 of 185), a difference of 16.52 percentage points (pointwise 95% CI 10.17–22.86). The outer bands support comparisons over narrower duration ranges. Page counts can still vary within each band, especially in the open-ended 27+ group. See the [methods and overlap assessment](docs/comparable_page_counts_methods.md) and the [inference results](results/tables/duration_by_page_count_inference.csv).
 
-[Purchase probability by duration at comparable page counts](results/figures/04_duration_at_comparable_page_counts.png)
+[Figure 4. Purchase probability by duration at comparable page counts](results/figures/04_duration_at_comparable_page_counts.png)
 
 ## Browsing duration and purchase probability across visitor types
 
-New and returning visitors are compared across the same five pooled duration quintiles defined in the overall analysis. The [quintile table](results/tables/visitor_duration_purchase_rates.csv) reports sessions, purchases, non-purchases, purchase percentages and pointwise 95% intervals for each visitor type and quintile.
+New and returning visitors are compared across the same five pooled duration quintiles defined in the overall analysis. The [quintile table](results/tables/visitor_duration_purchase_rates.csv) reports sessions, purchases, non-purchases, purchase percentages and pointwise 95% intervals for each visitor type and quintile. Figure 5 uses the shaded limits and connecting lines to guide comparisons across the five discrete quintiles.
 
 | Visitor type | Q1 | Q2 | Q3 | Q4 | Q5 | Q5 − Q1 (percentage points, 95% CI) | Bonferroni-adjusted GLRT p-value |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
@@ -148,7 +148,7 @@ These marginal comparisons combine sessions at different activity levels. The [o
 
 ## Browsing duration and purchase probability across temporal contexts
 
-The day-type and quarter analyses use the same 11,507 primary sessions and five pooled duration quintiles. The [cell table](results/tables/temporal_duration_purchase_rates.csv) reports rates, observed counts, pointwise intervals and null-expected frequencies in all 30 cells. The shortest-duration cell in calendar Q1 had two purchases in 490 sessions and uses an exact binomial interval. All six contexts met the expected-count criterion for the GLRT.
+The day-type and quarter analyses use the same 11,507 primary sessions and five pooled duration quintiles. The [cell table](results/tables/temporal_duration_purchase_rates.csv) reports rates, observed counts, pointwise intervals and null-expected frequencies in all 30 cells. The shortest-duration cell in calendar Q1 had two purchases in 490 sessions and uses an exact binomial interval. Figure 6 shows the five observed rates per timing group on the left and the longest-minus-shortest differences with pointwise 95% intervals on the right. All six contexts met the expected-count criterion for the GLRT.
 
 | Visit timing | Sessions | Purchases | Highest − lowest duration quintile (pp, pointwise 95% CI) | Bonferroni-adjusted GLRT p-value |
 | --- | ---: | ---: | ---: | ---: |
@@ -183,7 +183,7 @@ The data are observational and cover one e-commerce setting. Browsing metrics me
 - `src/duration_across_temporal_contexts.py` compares duration-specific purchase rates within each day type and calendar quarter.
 - `src/purchase_inference.py` contains the shared Bernoulli inference functions.
 - `results/tables/` contains the audit, exploratory and purchase-rate tables.
-- `results/figures/` contains the research figures.
+- `results/figures/` contains the research figures as 320 DPI PNGs.
 
 Use Python 3.14. From the repository root, install the dependencies and run the analysis.
 

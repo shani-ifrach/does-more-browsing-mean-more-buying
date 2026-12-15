@@ -7,11 +7,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.ticker import PercentFormatter
 from scipy.stats import mannwhitneyu
 
 from activity_purchase import read_pooled_duration_groups, summarize_groups, validate_pooled_duration_counts
 from explore_activity import summarize_activity
+from plot_style import (
+    DARK_PURPLE, DARK_TEAL, LAVENDER, PLOT_STYLE, SAGE, duration_labels, save_figure, style_rate_axis,
+)
 from prepare_data import ACTIVITY, DURATION, NEW, PROCESSED, RETURNING, ROOT, TABLES
 from purchase_inference import (
     equal_purchase_probabilities,
@@ -21,7 +23,7 @@ from purchase_inference import (
 
 VISITOR_TYPES = (NEW, RETURNING)
 VISITOR_LABELS = {NEW: "New", RETURNING: "Returning"}
-VISITOR_COLORS = {NEW: "#4B95A5", RETURNING: "#8E72C1"}
+VISITOR_STYLES = {NEW: (SAGE, DARK_TEAL, "o"), RETURNING: (LAVENDER, DARK_PURPLE, "s")}
 DURATION_FIGURE = ROOT / "results/figures/05_duration_purchase_by_visitor_type.png"
 ACTIVITY_FAMILY_ALPHA = 0.05
 PURCHASE_ALPHA = 0.05
@@ -118,35 +120,30 @@ def compare_duration_within_visitor_types(visitors):
 
 def plot_duration_rates(cells, cutoffs):
     figure, axis = plt.subplots(figsize=(8.6, 5.1), layout="constrained")
-    axis.set_title("Purchase Probability by Duration and Visitor Type", fontsize=15, fontweight="bold")
-    minutes = cutoffs / 60
-    ranges = [f"≤{minutes[0]:.2f}"]
-    ranges.extend(f"{a:.2f}–{b:.2f}" for a, b in zip(minutes[:-1], minutes[1:], strict=True))
-    ranges.append(f">{minutes[-1]:.2f}")
-    labels = [f"Q{i}\n{label}" for i, label in enumerate(ranges, 1)]
+    figure.suptitle("Purchase Probability by Visitor Type")
+    labels = duration_labels(cutoffs)
     for visitor in VISITOR_TYPES:
         group = cells.loc[cells["visitor_type"].eq(visitor)]
         quintiles = group["activity_group"].to_numpy()
         rates = group["purchase_rate_pct"].to_numpy()
-        color = VISITOR_COLORS[visitor]
+        fill, stroke, marker = VISITOR_STYLES[visitor]
         axis.fill_between(quintiles, group["ci95_lower_pct"].to_numpy(), group["ci95_upper_pct"].to_numpy(),
-                          color=color, alpha=0.16, linewidth=0)
-        axis.plot(quintiles, rates, color=color, marker="o", markersize=5, linewidth=2,
-                  label=f"{VISITOR_LABELS[visitor]} visitors")
+                          color=fill, alpha=0.28, linewidth=0)
+        axis.plot(quintiles, rates, color=stroke, marker=marker, markerfacecolor=fill,
+                  markersize=6, linewidth=2, label=f"{VISITOR_LABELS[visitor]} Visitors")
 
     axis.set_xticks(range(1, 6), labels, fontsize=10)
     axis.set_xlim(0.85, 5.15)
     axis.set_ylim(0, cells["ci95_upper_pct"].max() + 4)
     axis.set_xlabel("Pooled duration quintile (minutes, rounded)")
     axis.set_ylabel("Purchase rate")
-    axis.yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
-    axis.set_axisbelow(True)
-    axis.grid(axis="y", color="#E6EBF0")
-    axis.spines[["top", "right"]].set_visible(False)
-    figure.legend(title="Shading: pointwise 95% confidence intervals",
-                  loc="outside lower center", ncols=2, frameon=False)
-    DURATION_FIGURE.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(DURATION_FIGURE, dpi=320, facecolor="white")
+    style_rate_axis(axis)
+    axis.legend(loc="upper left", ncols=2, frameon=False)
+    figure.supxlabel(
+        "Shading shows pointwise 95% confidence intervals for the five discrete quintiles.",
+        fontsize=9,
+    )
+    save_figure(figure, DURATION_FIGURE)
     plt.close(figure)
 
 
@@ -171,7 +168,7 @@ def main():
     purchase_test.to_csv(TABLES / "visitor_purchase_glrt.csv", index=False)
     duration_rates.to_csv(TABLES / "visitor_duration_purchase_rates.csv", index=False)
     duration_tests.to_csv(TABLES / "visitor_duration_purchase_inference.csv", index=False)
-    with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 10, "axes.facecolor": "white"}):
+    with plt.rc_context(PLOT_STYLE):
         plot_duration_rates(duration_rates, cutoffs)
     print(f"Compared browsing and purchase rates by visitor type in {len(sessions):,} primary sessions.")
 

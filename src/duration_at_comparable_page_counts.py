@@ -7,9 +7,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.ticker import PercentFormatter
 
 from activity_purchase import assign_activity_groups, read_pooled_duration_groups, validate_pooled_duration_counts
+from plot_style import (
+    DARK_PEACH, DARK_PURPLE, DARK_TEAL, LAVENDER, PEACH, PLOT_STYLE, SAGE,
+    duration_labels, save_figure, style_rate_axis,
+)
 from prepare_data import DURATION, PAGES, PROCESSED, ROOT, TABLES
 from purchase_inference import equal_purchase_probabilities, purchase_rate_difference, purchase_rate_interval
 
@@ -101,30 +104,38 @@ def compare_within_bands(cells):
 
 
 def plot_rates(cells, duration_summary):
-    figure, axes = plt.subplots(1, len(PAGE_BANDS), figsize=(12, 4.1), sharex=True, sharey=True, layout="constrained")
-    figure.suptitle("Purchase Probability by Duration at Comparable Page Counts", fontweight="bold")
-    figure.supxlabel("Pooled duration quintile (minutes, rounded)", fontsize=10)
+    figure, axes = plt.subplots(1, len(PAGE_BANDS), figsize=(13.2, 4.6),
+                                sharex=True, sharey=True, layout="constrained")
+    figure.suptitle("Purchase Probability at Comparable Page Counts")
+    figure.supxlabel(
+        "Pooled duration quintile (minutes, rounded)\n"
+        "Status labels identify cells omitted from the interval display. Counts and observed rates are in the cell table.",
+        fontsize=10,
+    )
     figure.supylabel("Purchase rate (pointwise 95% CI)", fontsize=10)
-    bounds = duration_summary["upper_cutoff_inclusive"].dropna() / 60
-    ranges = [f"≤{bounds.iloc[0]:.2f}"]
-    ranges.extend(f"{lower:.2f}–{upper:.2f}" for lower, upper in zip(bounds.iloc[:-1], bounds.iloc[1:], strict=True))
-    ranges.append(f">{bounds.iloc[-1]:.2f}")
-    labels = [f"Q{q}\n{label}" for q, label in enumerate(ranges, 1)]
-    for axis, (page_band, group) in zip(axes, cells.groupby("page_band", sort=False), strict=True):
-        rates = group["purchase_rate_pct"].where(group["interval_eligible"])
-        errors = [rates - group["ci95_lower_pct"], group["ci95_upper_pct"] - rates]
-        axis.errorbar(group["duration_quintile"], rates, yerr=errors, color="#386BA3",
-                      marker="o", linewidth=1.6, capsize=3)
-        axis.set_title(f"{page_band} product-page visits", loc="left", fontsize=11, fontweight="bold")
+    cutoffs = duration_summary["upper_cutoff_inclusive"].dropna().to_numpy()
+    labels = duration_labels(cutoffs)
+    colors = ((SAGE, DARK_TEAL), (LAVENDER, DARK_PURPLE), (PEACH, DARK_PEACH))
+    bands = cells.groupby("page_band", sort=False)
+    for panel, axis, (page_band, group), (fill, stroke) in zip("ABC", axes, bands, colors, strict=True):
+        shown = group.loc[group["interval_eligible"]]
+        rates = shown["purchase_rate_pct"]
+        errors = [rates - shown["ci95_lower_pct"], shown["ci95_upper_pct"] - rates]
+        axis.errorbar(shown["duration_quintile"], rates, yerr=errors, fmt="o", color=stroke,
+                      markerfacecolor=fill, markersize=6, linewidth=1.5, capsize=3)
+        for row in group.loc[~group["interval_eligible"]].itertuples():
+            status = "No visits" if row.sessions == 0 else "Sparse cell"
+            if row.sessions > 0 and row.purchases == 0:
+                status = "Zero\npurchases"
+            axis.text(row.duration_quintile, 0.91, status, transform=axis.get_xaxis_transform(),
+                      ha="center", va="top", fontsize=8)
+        axis.set_title(f"{panel}. {page_band} product-page visits", loc="left", fontsize=11, fontweight="bold")
         axis.set_xticks(range(1, 6), labels)
         axis.tick_params(axis="x", labelbottom=True, labelsize=8)
-        axis.set_xlim(0.7, 5.3)
-        axis.set_axisbelow(True)
-        axis.grid(axis="y", color="#E6EBF0")
-        axis.spines[["top", "right"]].set_visible(False)
-    axes[0].yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
+        axis.set_xlim(0.55, 5.45)
+        style_rate_axis(axis)
     axes[0].set_ylim(bottom=0)
-    figure.savefig(ROOT / "results/figures/04_duration_at_comparable_page_counts.png", dpi=320)
+    save_figure(figure, ROOT / "results/figures/04_duration_at_comparable_page_counts.png")
     plt.close(figure)
 
 
@@ -135,7 +146,8 @@ def main():
     inference = compare_within_bands(cells)
     cells.to_csv(TABLES / "duration_by_page_count.csv", index=False)
     inference.to_csv(TABLES / "duration_by_page_count_inference.csv", index=False)
-    plot_rates(cells, duration_summary)
+    with plt.rc_context(PLOT_STYLE):
+        plot_rates(cells, duration_summary)
     print(f"Duration compared across page-count bands in {len(sessions):,} primary sessions.")
 
 

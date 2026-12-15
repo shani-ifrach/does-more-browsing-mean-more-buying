@@ -7,8 +7,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.ticker import PercentFormatter
 
+from plot_style import DARK_TEAL, PLOT_STYLE, SAGE, TEAL, TEXT, save_figure, style_rate_axis
 from prepare_data import ACTIVITY_UNITS, DURATION, PROCESSED, ROOT, TABLES
 from purchase_inference import equal_purchase_probabilities, purchase_rate_difference, purchase_rate_interval
 
@@ -92,14 +92,13 @@ def plot_duration_purchase_rates(groups):
     rates = groups["purchase_rate"]
     positions = groups["activity_group"]
     errors = [rates - groups["ci95_lower"], groups["ci95_upper"] - rates]
-    axis.errorbar(
-        positions, rates, yerr=errors, color="#5196CF", marker="o", markersize=6,
-        capsize=4, linewidth=2,
-    )
+    colors = [TEAL if position in (positions.min(), positions.max()) else SAGE for position in positions]
+    axis.bar(positions, rates, width=0.64, color=colors)
+    axis.errorbar(positions, rates, yerr=errors, fmt="none", color=DARK_TEAL, capsize=4, linewidth=1.6)
     for position, rate, upper in zip(positions, rates, groups["ci95_upper"], strict=True):
         axis.annotate(
-            f"{rate:.1%}", (position, upper), xytext=(0, 6),
-            textcoords="offset points", ha="center", fontsize=9, color="#172638",
+            f"{rate:.2%}", (position, upper), xytext=(0, 6),
+            textcoords="offset points", ha="center", fontsize=9, color=TEXT,
         )
     labels = [
         f"Q{row.activity_group}\n"
@@ -108,16 +107,12 @@ def plot_duration_purchase_rates(groups):
         for row in groups.itertuples()
     ]
     axis.set_xticks(positions, labels, fontsize=9)
-    axis.set_xlim(positions.min() - 0.4, positions.max() + 0.4)
+    axis.set_xlim(positions.min() - 0.6, positions.max() + 0.6)
     axis.set_xlabel("Observed product-page duration in minutes (rounded)")
     axis.set_ylabel("Purchase rate (pointwise 95% CI)")
-    axis.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
+    style_rate_axis(axis, xmax=1)
     axis.set_ylim(0, min(1, groups["ci95_upper"].max() + 0.055))
-    axis.set_axisbelow(True)
-    axis.grid(axis="y", color="#E6EBF0")
-    axis.spines[["top", "right"]].set_visible(False)
-    FIGURE.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(FIGURE, dpi=320)
+    save_figure(figure, FIGURE)
     plt.close(figure)
 
 
@@ -153,8 +148,7 @@ def main():
     )
     comparison.to_csv(TABLES / "purchase_by_activity_zero_duration_sensitivity.csv", index=False)
     pd.DataFrame([test]).to_csv(TABLES / "activity_purchase_glrt.csv", index=False)
-    with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 10,
-                         "figure.facecolor": "white", "axes.facecolor": "white"}):
+    with plt.rc_context(PLOT_STYLE):
         plot_duration_purchase_rates(duration_groups)
     print(f"Purchase rates compared across duration groups in {len(primary):,} primary sessions.")
 

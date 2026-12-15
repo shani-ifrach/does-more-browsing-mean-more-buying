@@ -13,6 +13,10 @@ from matplotlib.ticker import PercentFormatter
 from scipy.stats import binomtest
 
 from activity_purchase import read_pooled_duration_groups, summarize_groups, validate_pooled_duration_counts
+from plot_style import (
+    DARK_PEACH, DARK_PURPLE, DARK_TEAL, GRAY, GRID, LAVENDER, PEACH, PLOT_STYLE,
+    SAGE, TEXT, WHITE, duration_labels, save_figure,
+)
 from prepare_data import DURATION, NEW, PROCESSED, QUARTER_BY_MONTH, QUARTERS, RETURNING, ROOT, TABLES
 from purchase_inference import equal_purchase_probabilities, purchase_rate_difference, purchase_rate_interval
 
@@ -25,6 +29,12 @@ ALPHA = 0.05
 MIN_OBSERVED = 10
 MIN_EXPECTED = 5
 FAMILY_SIZE = sum(map(len, CONTEXTS.values()))
+CONTEXT_LABELS = dict(zip(
+    ("Overall", *CONTEXTS["Weekend"].values(), *CONTEXTS["Calendar_Quarter"].values()),
+    ("Overall", "Weekday", "Weekend", "Jan–Mar", "Apr–Jun", "Jul–Sep", "Oct–Dec"),
+    strict=True,
+))
+ROW_LIMITS = (FAMILY_SIZE + 0.5, -0.5)
 
 
 def summarize_contexts(sessions, pooled, cutoffs):
@@ -146,25 +156,26 @@ def summarize_contrasts(cells, pooled):
 
 
 def plot_heatmap(figure, axis, cells, cutoffs):
-    rates = cells["purchase_rate_pct"].to_numpy().reshape(-1, 5)
-    sparse = cells["pointwise_ci_method"].eq("clopper_pearson").to_numpy().reshape(rates.shape)
-    labels = cells["context"].unique()
-    palette = LinearSegmentedColormap.from_list("purchase_rates", ["#f1f7fb", "#9fcae7", "#385b93"])
-    palette.set_bad("#e7e9ed")
-    heatmap = axis.imshow(rates, cmap=palette, vmin=0, aspect="auto")
+    rates = cells["purchase_rate_pct"].to_numpy().reshape(FAMILY_SIZE, 5)
+    exact = cells["pointwise_ci_method"].eq("clopper_pearson").to_numpy().reshape(rates.shape)
+    labels = [CONTEXT_LABELS[label] for label in cells["context"].unique()]
+    palette = LinearSegmentedColormap.from_list("purchase_rates", ["#F4FAF7", SAGE, DARK_TEAL])
+    palette.set_bad(GRAY)
+    duration_edges = np.arange(rates.shape[1] + 1) - 0.5
+    context_edges = np.arange(1, FAMILY_SIZE + 2) - 0.5
+    heatmap = axis.pcolormesh(duration_edges, context_edges, rates, cmap=palette, vmin=0)
     for (row, column), rate in np.ndenumerate(rates):
-        if sparse[row, column] or np.isnan(rate):
-            axis.add_patch(Rectangle((column - 0.47, row - 0.47), 0.94, 0.94,
-                                     fill=False, edgecolor="#263952", linestyle="--", linewidth=1.3))
+        position = row + 1
+        if exact[row, column]:
+            axis.add_patch(Rectangle((column - 0.46, position - 0.46), 0.92, 0.92,
+                                     fill=False, edgecolor=TEXT, linestyle="--", linewidth=1.2))
         label = "No visits" if np.isnan(rate) else f"{rate:.1f}%"
-        color = "white" if np.isfinite(rate) and heatmap.norm(rate) > 0.71 else "#182c43"
-        axis.text(column, row, label, color=color, ha="center", va="center", fontweight="bold")
-    axis.axhline(1.5, color="white", linewidth=4)
-    axis.set_yticks(np.arange(len(labels)), labels)
-    mins = cutoffs / 60
-    bands = [f"≤{mins[0]:.2f}", *(f"{lo:.2f}–{hi:.2f}" for lo, hi in zip(mins[:-1], mins[1:], strict=True)),
-             f">{mins[-1]:.2f}"]
-    axis.set_xticks(range(5), [f"D{i}\n{band}" for i, band in enumerate(bands, 1)])
+        color = WHITE if np.isfinite(rate) and heatmap.norm(rate) >= 0.78 else TEXT
+        axis.text(column, position, label, color=color, ha="center", va="center", fontweight="bold")
+    axis.axhline(2.5, color=WHITE, linewidth=4)
+    axis.set_yticks(range(1, FAMILY_SIZE + 1), labels)
+    axis.set_ylim(*ROW_LIMITS)
+    axis.set_xticks(range(5), duration_labels(cutoffs, prefix="Q"))
     axis.set_xlabel("Pooled duration quintile (minutes, rounded)")
     axis.set_title("A. Purchase Probability by Duration", loc="left", fontweight="bold", pad=12)
     axis.tick_params(length=0, pad=6)
@@ -175,53 +186,56 @@ def plot_heatmap(figure, axis, cells, cutoffs):
 
 
 def plot_forest(axis, contrasts):
-    positions = [0, 1.4, 2.4, 3.8, 4.8, 5.8, 6.8]
-    colors = {"All": "#304568", "Weekend": "#4691a5", "Calendar_Quarter": "#896bb2"}
+    styles = {
+        "All": (DARK_TEAL, DARK_TEAL, "D"),
+        "Weekend": (LAVENDER, DARK_PURPLE, "o"),
+        "Calendar_Quarter": (PEACH, DARK_PEACH, "o"),
+    }
+    positions = range(FAMILY_SIZE + 1)
     for position, row in zip(positions, contrasts.itertuples(index=False), strict=True):
         if pd.isna(row.q5_minus_q1_pp):
-            axis.text(0.04, position, "Unavailable", transform=axis.get_yaxis_transform(),
-                      va="center", color="#596579")
+            axis.text(0.04, position, "Unavailable", transform=axis.get_yaxis_transform(), va="center")
             continue
-        axis.errorbar(row.q5_minus_q1_pp, position, fmt="D" if row.context == "Overall" else "o",
+        fill, stroke, marker = styles[row.context_variable]
+        axis.errorbar(row.q5_minus_q1_pp, position, fmt=marker, markerfacecolor=fill,
                       xerr=[[row.q5_minus_q1_pp - row.ci95_lower_pp],
                             [row.ci95_upper_pp - row.q5_minus_q1_pp]],
-                      color=colors[row.context_variable], capsize=3, linewidth=2, zorder=3)
-    axis.axvline(0, color="#68778a", linestyle="--", linewidth=1)
-    for divider in (0.7, 3.1):
-        axis.axhline(divider, color="#e4eaf0", linewidth=1)
-    bounds = [contrasts["ci95_lower_pp"].min(), contrasts["ci95_upper_pp"].max()]
-    left = min(0, bounds[0]) if pd.notna(bounds[0]) else 0
-    right = max(0, bounds[1]) if pd.notna(bounds[1]) else 0
-    padding = max(2, 0.08 * (right - left))
-    axis.set_xlim(left - padding, right + padding)
-    axis.set_ylim(7.4, -0.6)
-    axis.set_yticks(positions, [label.split(" – ")[0].replace("Q", "Calendar Q", 1)
-                              if label.startswith("Q") else label for label in contrasts["context"]])
+                      color=stroke, capsize=3, linewidth=1.7, zorder=3)
+        axis.annotate(f"{row.q5_minus_q1_pp:+.2f}".replace("-", "−"),
+                      (row.ci95_upper_pp, position), xytext=(6, 0), textcoords="offset points",
+                      ha="left", va="center", fontsize=9)
+    axis.axvline(0, color="#717A80", linestyle="--", linewidth=1)
+    for divider in (0.5, 2.5):
+        axis.axhline(divider, color=GRID, linewidth=1)
+    left = min(0, contrasts["ci95_lower_pp"].min())
+    right = max(0, contrasts["ci95_upper_pp"].max())
+    span = max(10, right - left)
+    axis.set_xlim(left - 0.08 * span, right + 0.22 * span)
+    axis.set_ylim(*ROW_LIMITS)
+    axis.set_yticks(positions, [CONTEXT_LABELS[label] for label in contrasts["context"]])
     axis.get_yticklabels()[0].set_fontweight("bold")
-    axis.set_xlabel("D5 − D1 (percentage points, pointwise 95% CI)")
+    axis.set_xlabel("Duration Q5 − Q1 (percentage points, pointwise 95% CI)")
     axis.set_title("B. Purchase Rate Difference", loc="left", fontweight="bold", pad=12)
-    axis.set_axisbelow(True)
-    axis.grid(axis="x", color="#e4eaf0")
+    axis.grid(axis="x")
     axis.spines[["top", "right", "left"]].set_visible(False)
     axis.tick_params(axis="y", length=0, pad=6)
 
 
 def plot_results(cells, contrasts, cutoffs):
-    with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 10,
-                         "figure.facecolor": "white", "axes.facecolor": "white"}):
+    with plt.rc_context(PLOT_STYLE):
         figure, (heatmap, forest) = plt.subplots(
-            ncols=2, figsize=(15, 5.5), width_ratios=(1.22, 1), layout="constrained",
+            ncols=2, figsize=(14.5, 5.5), width_ratios=(1.05, 1), layout="constrained",
         )
-        figure.set_constrained_layout_pads(wspace=0.10, h_pad=0.14)
-        figure.suptitle("Product-Page Duration and Purchasing Across Visit Timing Groups",
-                        fontsize=16, fontweight="bold")
+        figure.set_constrained_layout_pads(wspace=0.08, h_pad=0.12)
+        figure.suptitle("Purchase Probability Across Visit Timing Groups")
         plot_heatmap(figure, heatmap, cells, cutoffs)
         plot_forest(forest, contrasts)
-        if cells["pointwise_ci_method"].ne("normal_approximation").any():
-            figure.supxlabel("Dashed heatmap outline marks an empty cell or fewer than 10 purchases or non-purchases.",
-                             fontsize=9, color="#46566e")
-        FIGURE.parent.mkdir(parents=True, exist_ok=True)
-        figure.savefig(FIGURE, dpi=320, facecolor="white")
+        if cells["pointwise_ci_method"].eq("clopper_pearson").any():
+            figure.supxlabel(
+                "Dashed heatmap outline marks a sparse cell with an exact binomial interval in the cell table.",
+                fontsize=9,
+            )
+        save_figure(figure, FIGURE)
         plt.close(figure)
 
 
