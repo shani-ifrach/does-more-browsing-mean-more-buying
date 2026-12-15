@@ -146,6 +146,26 @@ The two-sided Mann–Whitney tests found differences in the distributions for du
 
 These marginal comparisons combine sessions at different activity levels. The [overall purchase estimates](results/tables/visitor_purchase_rates.csv) include confidence intervals for each visitor type.
 
+## Browsing duration and purchase probability across temporal contexts
+
+The day-type and quarter analyses use the same 11,507 primary sessions and five pooled duration quintiles. The [cell table](results/tables/temporal_duration_purchase_rates.csv) reports rates, observed counts, pointwise intervals and null-expected frequencies in all 30 cells. The shortest-duration cell in calendar Q1 had two purchases in 490 sessions and uses an exact binomial interval. All six contexts met the expected-count criterion for the GLRT.
+
+| Visit timing | Sessions | Purchases | Highest − lowest duration quintile (pp, pointwise 95% CI) | Bonferroni-adjusted GLRT p-value |
+| --- | ---: | ---: | ---: | ---: |
+| Overall | 11,507 | 1,879 | 20.33 (18.31 to 22.35) | — |
+| Weekday | 8,781 | 1,385 | 20.51 (18.23 to 22.80) | 2.20 × 10⁻⁷⁸ |
+| Weekend | 2,726 | 494 | 19.66 (15.32 to 23.99) | 7.05 × 10⁻²² |
+| Calendar Q1 | 1,917 | 195 | 23.52 (15.94 to 31.18) | 8.09 × 10⁻³² |
+| Calendar Q2 | 3,399 | 394 | 12.39 (9.39 to 15.39) | 2.19 × 10⁻³⁴ |
+| Calendar Q3 | 1,264 | 223 | −1.83 (−8.59 to 4.92) | 1.00 |
+| Calendar Q4 | 4,927 | 1,067 | 24.24 (21.04 to 27.44) | 1.25 × 10⁻⁴⁶ |
+
+The [six GLRTs](results/tables/temporal_duration_purchase_glrt.csv) provide evidence of variation across duration quintiles in both day types and calendar Q1, Q2 and Q4. These groups also had positive endpoint differences in the [Bonferroni contrast intervals](results/tables/temporal_duration_purchase_contrasts.csv). In calendar Q2, the observed rate declined from the fourth duration quintile to the fifth. For calendar Q3, the GLRT gave insufficient evidence of variation and the endpoint interval included zero. The results extend the pooled duration analysis to multiple visit timing groups.
+
+The two temporal partitions are analyzed separately. Quarter coverage is unequal and limited to the observed months of a single year, with no sessions in January or April. See the [methods and limitations](docs/temporal_context_methods.md).
+
+[Figure 6. Purchase probability by duration and visit timing](results/figures/06_duration_purchase_by_temporal_context.png)
+
 ## Research limitations
 
 The dataset documentation states that sessions were selected to represent different users. This design supports the working independence assumption by reducing concerns about repeated users. The source file contains no user identifiers, so the sample construction cannot be verified from the records. Shared conditions, such as traffic patterns within periods, can still induce dependence.
@@ -160,6 +180,7 @@ The data are observational and cover one e-commerce setting. Browsing metrics me
 - `src/activity_purchase.py` assigns activity levels and compares their purchase rates.
 - `src/duration_at_comparable_page_counts.py` reuses the pooled duration groups to compare purchase rates within page-count bands.
 - `src/compare_visitor_types.py` compares activity and purchase rates by visitor type.
+- `src/duration_across_temporal_contexts.py` compares duration-specific purchase rates within each day type and calendar quarter.
 - `src/purchase_inference.py` contains the shared Bernoulli inference functions.
 - `results/tables/` contains the audit, exploratory and purchase-rate tables.
 - `results/figures/` contains the research figures.
@@ -173,6 +194,7 @@ python3 src/explore_activity.py
 python3 src/activity_purchase.py
 python3 src/duration_at_comparable_page_counts.py
 python3 src/compare_visitor_types.py
+python3 src/duration_across_temporal_contexts.py
 ```
 
 In PyCharm, open the repository as a project, select a Python 3.14 interpreter, install the listed dependencies and run the scripts in the order shown. The preparation script writes two CSVs under `data/processed/`.
