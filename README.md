@@ -117,13 +117,13 @@ The [supplementary page-count table](results/tables/purchase_by_page_count_suppl
 
 The rank association of 0.860 between duration and page visits motivates comparing purchase rates across duration levels within three page-count bands. This analysis uses the same 11,507 sessions and the same five pooled duration quintiles as the overall duration analysis. The [cell table](results/tables/duration_by_page_count.csv) gives page-count bounds, pooled duration bounds and observed ranges in minutes, session and outcome counts, and purchase percentages for all 15 cells. For cells included in a within-band GLRT it also gives expected outcome counts under the fitted null. The figure plots rates and pointwise 95% intervals for cells with at least 100 sessions and ten observations of each outcome. Status labels identify omitted cells, with all counts and observed rates available in the cell table.
 
-| Product-page visits | Duration quintiles compared | Observed purchase rates in that order | Bonferroni-adjusted GLRT p-value |
-| --- | --- | --- | ---: |
-| 1–7 | Q1–Q3 | 5.35%, 7.64%, 11.63% | 0.0338 |
-| 8–26 | Q1–Q5 | 6.19%, 11.71%, 20.25%, 20.98%, 22.70% | 5.03 × 10⁻²³ |
-| 27+ | Q2–Q5 | 9.52%, 18.82%, 20.45%, 26.20% | 8.30 × 10⁻⁸ |
+| Product-page visits | Tested sessions | Duration quintiles compared (pooled bounds, minutes) | Observed purchase rates in that order | Q5 − Q1 (pp, pointwise 95% CI) | Bonferroni-adjusted GLRT p-value |
+| --- | ---: | --- | --- | ---: | ---: |
+| 1–7 | 2,293 | Q1–Q3 (up to 15.57) | 5.35%, 7.64%, 11.63% | — | 0.0338 |
+| 8–26 | 4,645 | Q1–Q5 (full range) | 6.19%, 11.71%, 20.25%, 20.98%, 22.70% | 16.52 (10.17 to 22.86) | 5.03 × 10⁻²³ |
+| 27+ | 4,492 | Q2–Q5 (above 3.07) | 9.52%, 18.82%, 20.45%, 26.20% | — | 8.30 × 10⁻⁸ |
 
-Purchase probabilities varied across the supported duration quintiles in all three bands under the working model and the 0.05 family significance level. The 8–26 band supported the full duration contrast. Its purchase rate rose from 6.19% in Q1 (36 of 582 sessions) to 22.70% in Q5 (42 of 185), a difference of 16.52 percentage points (pointwise 95% CI 10.17–22.86). The outer bands support comparisons over narrower duration ranges. Page counts can still vary within each band, especially in the open-ended 27+ group. See the [methods and overlap assessment](docs/comparable_page_counts_methods.md) and the [inference results](results/tables/duration_by_page_count_inference.csv).
+All three within-band tests provided evidence of variation across the supported quintiles at the 0.05 family significance level. Only the 8–26 band supported the endpoint contrast, with 36 purchases in 582 Q1 sessions and 42 in 185 Q5 sessions. The 1–7 band had just six sessions in Q5, and the 27+ band had one session in Q1. The outer-band tests therefore cover different parts of the duration distribution. See the [methods and overlap assessment](docs/comparable_page_counts_methods.md) and the [inference results](results/tables/duration_by_page_count_inference.csv).
 
 [Figure 4. Purchase probability by duration at comparable page counts](results/figures/04_duration_at_comparable_page_counts.png)
 
@@ -131,12 +131,12 @@ Purchase probabilities varied across the supported duration quintiles in all thr
 
 New and returning visitors are compared across the same five pooled duration quintiles defined in the overall analysis. The [quintile table](results/tables/visitor_duration_purchase_rates.csv) reports sessions, purchases, non-purchases, purchase percentages and pointwise 95% intervals for each visitor type and quintile. Figure 5 uses the shaded limits and connecting lines to guide comparisons across the five discrete quintiles.
 
-| Visitor type | Q1 | Q2 | Q3 | Q4 | Q5 | Q5 − Q1 (percentage points, 95% CI) | Bonferroni-adjusted GLRT p-value |
-| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
-| New | 11.90% | 18.51% | 34.65% | 39.30% | 38.61% | 26.71 (16.72–36.70) | 2.12 × 10⁻²² |
-| Returning | 4.14% | 8.85% | 16.03% | 17.66% | 25.31% | 21.16 (19.13–23.19) | 4.91 × 10⁻⁹⁹ |
+| Visitor type | Sessions | Q1 | Q2 | Q3 | Q4 | Q5 | Q5 − Q1 (pp, pointwise 95% CI) | Bonferroni-adjusted GLRT p-value |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| New | 1,652 | 11.90% | 18.51% | 34.65% | 39.30% | 38.61% | 26.71 (16.72–36.70) | 2.12 × 10⁻²² |
+| Returning | 9,855 | 4.14% | 8.85% | 16.03% | 17.66% | 25.31% | 21.16 (19.13–23.19) | 4.91 × 10⁻⁹⁹ |
 
-The within-type GLRTs provide evidence that purchase probabilities vary across duration quintiles in both visitor types. The observed rates rose across all five quintiles among returning sessions. Among new sessions, the observed rate rose through Q4, then moved from 39.30% to 38.61% in Q5. The Q5 interval is wider for new sessions, with 101 visits compared with 2,201 returning visits. The differences between the two visitor curves and between their Q5 − Q1 estimates are descriptive. See the [methods](docs/visitor_type_methods.md) and [inference results](results/tables/visitor_duration_purchase_inference.csv).
+The within-type GLRTs provide evidence that purchase probabilities vary across duration quintiles in both visitor types. The Q5 interval is wider for new sessions, with 101 visits compared with 2,201 returning visits. See the [methods](docs/visitor_type_methods.md) and [inference results](results/tables/visitor_duration_purchase_inference.csv).
 
 [Figure 5. Purchase probability by duration and visitor type](results/figures/05_duration_purchase_by_visitor_type.png)
 
@@ -158,27 +158,43 @@ These marginal comparisons combine sessions at different activity levels. The [o
 
 The day-type and quarter analyses use the same 11,507 primary sessions and five pooled duration quintiles. The [cell table](results/tables/temporal_duration_purchase_rates.csv) reports rates, observed counts, pointwise intervals and null-expected frequencies in all 30 cells. The shortest-duration cell in calendar Q1 had two purchases in 490 sessions and uses an exact binomial interval. Figure 6 shows the five observed rates per timing group on the left and the longest-minus-shortest differences with pointwise 95% intervals on the right. All six contexts met the expected-count criterion for the GLRT.
 
-| Visit timing | Sessions | Purchases | Highest − lowest duration quintile (pp, pointwise 95% CI) | Bonferroni-adjusted GLRT p-value |
-| --- | ---: | ---: | ---: | ---: |
-| Overall | 11,507 | 1,879 | 20.33 (18.31 to 22.35) | — |
-| Weekday | 8,781 | 1,385 | 20.51 (18.23 to 22.80) | 2.20 × 10⁻⁷⁸ |
-| Weekend | 2,726 | 494 | 19.66 (15.32 to 23.99) | 7.05 × 10⁻²² |
-| Calendar Q1 | 1,917 | 195 | 23.52 (15.94 to 31.18) | 8.09 × 10⁻³² |
-| Calendar Q2 | 3,399 | 394 | 12.39 (9.39 to 15.39) | 2.19 × 10⁻³⁴ |
-| Calendar Q3 | 1,264 | 223 | −1.83 (−8.59 to 4.92) | 1.00 |
-| Calendar Q4 | 4,927 | 1,067 | 24.24 (21.04 to 27.44) | 1.25 × 10⁻⁴⁶ |
+| Visit timing | Sessions | Purchases | Observed purchase rates from duration Q1 to Q5 | Q5 − Q1 (pp, pointwise 95% CI) | Bonferroni-adjusted GLRT p-value |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Weekday | 8,781 | 1,385 | 5.37%, 10.45%, 18.39%, 19.03%, 25.88% | 20.51 (18.23 to 22.80) | 2.20 × 10⁻⁷⁸ |
+| Weekend | 2,726 | 494 | 6.26%, 12.02%, 22.03%, 23.10%, 25.92% | 19.66 (15.32 to 23.99) | 7.05 × 10⁻²² |
+| Calendar Q1 | 1,917 | 195 | 0.41%, 5.41%, 15.50%, 15.72%, 23.92% | 23.52 (15.94 to 31.18) | 8.09 × 10⁻³² |
+| Calendar Q2 | 3,399 | 394 | 1.35%, 9.03%, 17.43%, 17.68%, 13.74% | 12.39 (9.39 to 15.39) | 2.19 × 10⁻³⁴ |
+| Calendar Q3 | 1,264 | 223 | 17.95%, 15.16%, 20.58%, 18.38%, 16.12% | −1.83 (−8.59 to 4.92) | 1.00 |
+| Calendar Q4 | 4,927 | 1,067 | 8.86%, 13.90%, 21.88%, 23.71%, 33.10% | 24.24 (21.04 to 27.44) | 1.25 × 10⁻⁴⁶ |
 
-The [six GLRTs](results/tables/temporal_duration_purchase_glrt.csv) provide evidence of variation across duration quintiles in both day types and calendar Q1, Q2 and Q4. These groups also had positive endpoint differences in the [Bonferroni contrast intervals](results/tables/temporal_duration_purchase_contrasts.csv). In calendar Q2, the observed rate declined from the fourth duration quintile to the fifth. For calendar Q3, the GLRT gave insufficient evidence of variation and the endpoint interval included zero. The results extend the pooled duration analysis to multiple visit timing groups.
+The GLRTs provide evidence of variation across duration quintiles in both day types and calendar Q1, Q2 and Q4. The endpoint intervals also exclude zero in all five contexts after Bonferroni adjustment for the six temporal contrasts (99.167% nominal confidence per interval for 95% family coverage under the working model and applicable approximations). See the [six GLRTs](results/tables/temporal_duration_purchase_glrt.csv) and the [pointwise and simultaneous contrast intervals](results/tables/temporal_duration_purchase_contrasts.csv).
 
 The two temporal partitions are analyzed separately. Quarter coverage is unequal and limited to the observed months of a single year, with no sessions in January or April. See the [methods and limitations](docs/temporal_context_methods.md).
 
 [Figure 6. Purchase probability by duration and visit timing](results/figures/06_duration_purchase_by_temporal_context.png)
 
+## Discussion
+
+In the pooled sample, the longest-duration group recorded roughly 20 more purchases per 100 sessions than the shortest-duration group. The omnibus GLRT provides evidence of variation under the working model, and the sample rates increase across the five groups. The direct upper-end comparison also supports a higher rate in Q5 than in Q4 after accounting for the choice among possible quintile pairs. The estimates describe averages within duration groups and leave open how purchase probability varies within each group.
+
+Duration and page count rank closely together, so the pooled gap initially combines differences in time and browsing volume. The 8–26 page-visit band retained a sizeable positive gap across the same duration cutoffs, and the supported rates rose in each outer band over the duration range it could cover. Together these results show that the pattern is visible among sessions with comparable browsing volume. Page counts still vary within each band, particularly the open-ended 27+ band, and the outer-band tests address different ranges of time.
+
+Returning sessions visited more pages and browsed longer in the marginal comparison while having a lower overall purchase rate. Those visitor averages combine sessions with different duration distributions. Within each type, longer sessions had higher endpoint purchase rates. The rate rose across all five quintiles among returning visitors. New visitors had a small observed dip from 39.30% to 38.61% at the last duration step, where the estimate was less precise. The within-type GLRTs address variation within each group. Comparing the strength of the association across visitor types would require a direct test of the contrast difference.
+
+Purchase rates increased across the five duration quintiles on weekdays and on weekends, with similar observed endpoint gaps. The calendar-quarter results show more variation in shape. Rates rose across all five quintiles in calendar Q1 and Q4. Calendar Q2 had a positive endpoint gap despite a decline from 17.68% to 13.74% at the last duration step. Calendar Q3 had a nonmonotonic profile and insufficient evidence of differences across quintiles. Its endpoint interval spans both negative and positive differences, leaving the direction of that contrast uncertain. Comparisons of association strength between timing groups would require direct tests of differences between groups.
+
 ## Research limitations
 
-The UCI dataset documentation reports that the dataset was constructed with one session per user during a one-year period. This design supports the working independence assumption by reducing concerns about repeated users. The source file contains no user identifiers, so the sample construction cannot be verified from the records. Shared conditions, such as traffic patterns within periods, can still induce dependence.
+- **Observational design and separate stratifications.** Purchase intent could influence recorded duration, and other session characteristics may influence both duration and purchases. Page count, visitor type and timing were examined in separate groupings. Their estimates reflect the mix of other characteristics present in each group.
+- **Independence.** The dataset creators report constructing the sample with a different user for each session over one year. That design supports the working independence assumption. The source has no user identifiers for checking the design directly, and shared conditions within periods can still induce dependence. [UCI dataset documentation](https://doi.org/10.24432/C5F88Q)
+- **Eligibility and zero duration.** The primary results apply to new and returning sessions with positive recorded duration. Many excluded zero-duration sessions had recorded product-page visits, leaving their actual duration uncertain. The filter removed a larger share of returning sessions than new sessions. Reinstating the zeros under the same cutoffs preserved the pooled ordering and widened the observed endpoint gap by 0.92 percentage points. This descriptive check addresses the pooled pattern under fixed cutoffs.
+- **Grouping and exploratory design.** Quintiles provide common time ranges for comparison and summarize away within-group variation. Cutoffs were estimated from recorded durations in the primary sample. The reported intervals treat those cutoffs as fixed and omit uncertainty from re-estimating them. The study question and analyses developed through initial examination of the data, and the pooled upper-end comparison was exploratory.
+- **Statistical calibration and multiplicity.** GLRT p-values use a large-sample chi-square reference with at least five expected observations of each outcome per tested cell. The marginal Mann–Whitney tests use a tie-adjusted normal reference. Most intervals use a normal approximation with at least ten observed purchases and ten non-purchases in each contributing cell. The sparse shortest-duration cell in calendar Q1 uses a Clopper–Pearson interval, and its endpoint contrast projects two exact binomial intervals. Page-count bands use a minimum of 100 sessions per tested cell and the observed-outcome rule for intervals. Bonferroni controls multiplicity within the documented test families. Their adjusted p-values concern omnibus or pairwise tests as specified. The displayed 95% intervals cover individual estimates under the working assumptions, with a separate simultaneous interval family for the six temporal contrasts.
+- **Calendar coverage and generalizability.** The data cover one e-commerce setting over one year, with unequal quarter sizes and no January or April sessions. The visitor mix may vary across periods. Recurring seasonality and explanations involving holidays, promotions or other events require data beyond these records. Generalization to other years, sites and consumer populations requires further evidence.
 
-The data are observational and cover one e-commerce setting. Browsing metrics measure recorded activity during a session, and the timing mechanism behind individual zeros is unspecified. The positive-duration restriction limits the scope of the primary results and changes the representation of visitor types. Associations estimated from these data concern the recorded sessions and may differ in other settings. The page-count, visitor-type and time analyses evaluate separate groupings. Each estimate reflects the other characteristics present in its group.
+## Conclusions
+
+Among 11,507 eligible sessions, the estimated purchase probability rose from 5.56% for durations up to approximately 3.07 minutes to 25.89% for durations above approximately 31.39 minutes, a gap of 20.33 percentage points (pointwise 95% CI 18.31–22.35). The positive association was visible at comparable page counts, with a 16.52-point gap in the 8–26 page-visit band and evidence over narrower duration ranges in the other bands. It also appeared within both visitor types, both day types and three observed calendar quarters. The rates dipped at the highest duration level among new visitors and in calendar Q2, and calendar Q3 gave insufficient evidence of an association. The estimates describe associations in the eligible sessions from this setting and period. They do not establish that extending browsing causes purchases or that the same pattern holds elsewhere.
 
 ## Repository structure and reproduction
 
