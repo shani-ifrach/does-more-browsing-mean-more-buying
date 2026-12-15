@@ -10,15 +10,19 @@ import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Rectangle
 from matplotlib.ticker import PercentFormatter
-from scipy.stats import binomtest
 
-from activity_purchase import read_pooled_duration_groups, summarize_groups, validate_pooled_duration_counts
+from activity_purchase import (
+    DURATION_GROUPS, read_pooled_duration_groups, summarize_groups, validate_pooled_duration_counts,
+)
 from plot_style import (
     DARK_PEACH, DARK_PURPLE, DARK_TEAL, GRAY, GRID, LAVENDER, PEACH, PLOT_STYLE,
     SAGE, TEXT, WHITE, duration_labels, save_figure,
 )
 from prepare_data import DURATION, NEW, PROCESSED, QUARTER_BY_MONTH, QUARTERS, RETURNING, ROOT, TABLES
-from purchase_inference import equal_purchase_probabilities, purchase_rate_difference, purchase_rate_interval
+from purchase_inference import (
+    MIN_EXPECTED_COUNT, MIN_NORMAL_OUTCOME_COUNT, equal_purchase_probabilities,
+    exact_binomial_interval, purchase_rate_difference, purchase_rate_interval,
+)
 
 FIGURE = ROOT / "results/figures/06_duration_purchase_by_temporal_context.png"
 CONTEXTS = {"Weekend": {0: "Weekday", 1: "Weekend"}, "Calendar_Quarter": dict(zip(
@@ -26,8 +30,6 @@ CONTEXTS = {"Weekend": {0: "Weekday", 1: "Weekend"}, "Calendar_Quarter": dict(zi
     strict=True,
 ))}
 ALPHA = 0.05
-MIN_OBSERVED = 10
-MIN_EXPECTED = 5
 FAMILY_SIZE = sum(map(len, CONTEXTS.values()))
 CONTEXT_LABELS = dict(zip(
     ("Overall", *CONTEXTS["Weekend"].values(), *CONTEXTS["Calendar_Quarter"].values()),
@@ -65,16 +67,12 @@ def summarize_contexts(sessions, pooled, cutoffs):
     return cells
 
 
-def exact_binomial_interval(purchases, sessions, level):
-    return binomtest(int(purchases), int(sessions)).proportion_ci(confidence_level=level, method="exact")
-
-
 def cell_rate_intervals(cells):
     intervals = []
     for cell in cells.itertuples(index=False):
         if cell.sessions == 0:
             lower, upper, method = np.nan, np.nan, "unavailable_empty_cell"
-        elif min(cell.purchases, cell.non_purchases) < MIN_OBSERVED:
+        elif min(cell.purchases, cell.non_purchases) < MIN_NORMAL_OUTCOME_COUNT:
             lower, upper = exact_binomial_interval(cell.purchases, cell.sessions, 1 - ALPHA)
             method = "clopper_pearson"
         else:
@@ -86,6 +84,11 @@ def cell_rate_intervals(cells):
 
 
 def test_equal_rates(cells):
+    labels = [label for partition in CONTEXTS.values() for label in partition.values()]
+    expected_grid = pd.MultiIndex.from_product((labels, DURATION_GROUPS))
+    observed_grid = pd.MultiIndex.from_frame(cells[["context", "duration_quintile"]])
+    if not observed_grid.equals(expected_grid):
+        raise ValueError("The temporal table requires all five duration quintiles in every context.")
     results = []
     for context, group in cells.groupby("context", sort=False):
         expected = group[["expected_purchases_under_null", "expected_non_purchases_under_null"]]
@@ -99,7 +102,7 @@ def test_equal_rates(cells):
             "family_alpha": ALPHA,
             "alpha_per_test": ALPHA / FAMILY_SIZE,
         }
-        if group["sessions"].eq(0).any() or not expected.ge(MIN_EXPECTED).all().all():
+        if group["sessions"].eq(0).any() or not expected.ge(MIN_EXPECTED_COUNT).all().all():
             result["status"] = "skipped_insufficient_expected_counts_or_empty_cell"
         else:
             result.update(equal_purchase_probabilities(group["purchases"], group["sessions"]))
@@ -115,7 +118,8 @@ def duration_contrast(group, level):
     purchases, sessions = extremes["purchases"], extremes["sessions"]
     if sessions.eq(0).any():
         return np.nan, np.nan, np.nan, "unavailable_empty_endpoint"
-    if ((purchases < MIN_OBSERVED) | ((sessions - purchases) < MIN_OBSERVED)).any():
+    if (purchases.lt(MIN_NORMAL_OUTCOME_COUNT).any()
+            or (sessions - purchases).lt(MIN_NORMAL_OUTCOME_COUNT).any()):
         # Joint coverage of the two binomial intervals is at least the target level.
         component_level = 1 - (1 - level) / 2
         high, low = [

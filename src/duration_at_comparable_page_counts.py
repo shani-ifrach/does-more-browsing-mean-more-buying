@@ -8,26 +8,30 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from activity_purchase import assign_activity_groups, read_pooled_duration_groups, validate_pooled_duration_counts
+from activity_purchase import (
+    DURATION_GROUPS, assign_activity_groups, read_pooled_duration_groups, validate_pooled_duration_counts,
+)
 from plot_style import (
     DARK_PEACH, DARK_PURPLE, DARK_TEAL, LAVENDER, PEACH, PLOT_STYLE, SAGE,
     duration_labels, save_figure, style_rate_axis,
 )
-from prepare_data import DURATION, PAGES, PROCESSED, ROOT, TABLES
-from purchase_inference import equal_purchase_probabilities, purchase_rate_difference, purchase_rate_interval
+from prepare_data import DURATION, NEW, PAGES, PROCESSED, RETURNING, ROOT, TABLES
+from purchase_inference import (
+    MIN_EXPECTED_COUNT, MIN_NORMAL_OUTCOME_COUNT, equal_purchase_probabilities,
+    purchase_rate_difference, purchase_rate_interval,
+)
 
 # Retain the original boundaries at 7 and 26 when merging adjacent bands.
 PAGE_CUTOFFS = (7, 26)
 PAGE_BANDS = ("1–7", "8–26", "27+")
 MIN_CELL_SIZE = 100
-MIN_OUTCOME_COUNT = 10
 ALPHA = 0.05
 
 
 def tabulate_sessions(sessions, duration_summary, cutoffs):
     quintiles = duration_summary.index
     if (not sessions["Revenue"].isin((0, 1)).all()
-            or not sessions["VisitorType"].isin(("New_Visitor", "Returning_Visitor")).all()):
+            or not sessions["VisitorType"].isin((NEW, RETURNING)).all()):
         raise ValueError("The primary sample requires binary Revenue and new or returning visits.")
     activity = sessions[[DURATION, PAGES]]
     if (not np.isfinite(activity).all().all() or activity.le(0).any().any()
@@ -54,7 +58,7 @@ def tabulate_sessions(sessions, duration_summary, cutoffs):
     cells["non_purchases"] = cells["sessions"] - cells["purchases"]
     cells["purchase_rate_pct"] = 100 * cells["purchases"] / cells["sessions"].replace(0, np.nan)
     cells["size_eligible"] = cells["sessions"] >= MIN_CELL_SIZE
-    eligible = cells["size_eligible"] & cells[["purchases", "non_purchases"]].ge(MIN_OUTCOME_COUNT).all(axis=1)
+    eligible = cells["size_eligible"] & cells[["purchases", "non_purchases"]].ge(MIN_NORMAL_OUTCOME_COUNT).all(axis=1)
     cells["interval_eligible"] = eligible
     cells["ci95_lower_pct"] = np.nan
     cells["ci95_upper_pct"] = np.nan
@@ -63,12 +67,31 @@ def tabulate_sessions(sessions, duration_summary, cutoffs):
         cells.loc[eligible, "ci95_lower_pct"] = 100 * lower
         cells.loc[eligible, "ci95_upper_pct"] = 100 * upper
     cells = cells.reset_index()
-    cells["page_band"] = cells["page_band"].map(dict(enumerate(PAGE_BANDS, 1)))
+    page_bounds = pd.DataFrame({
+        "lower_page_visits_inclusive": (1, *(cutoff + 1 for cutoff in PAGE_CUTOFFS)),
+        "upper_page_visits_inclusive": (*PAGE_CUTOFFS, np.nan),
+        "page_band": PAGE_BANDS,
+    }, index=range(1, len(PAGE_BANDS) + 1))
+    cells = cells.join(page_bounds.drop(columns="page_band"), on="page_band")
+    cells["page_band"] = cells["page_band"].map(page_bounds["page_band"])
+    cells["lower_cutoff_exclusive_min"] = cells["duration_quintile"].map(
+        duration_summary["lower_cutoff_exclusive"],
+    ) / 60
+    cells["upper_cutoff_inclusive_min"] = cells["duration_quintile"].map(
+        duration_summary["upper_cutoff_inclusive"],
+    ) / 60
     return cells
 
 
 def compare_within_bands(cells):
+    """Test each supported band and add fitted outcomes to the cell table."""
+    expected_grid = pd.MultiIndex.from_product((PAGE_BANDS, DURATION_GROUPS))
+    observed_grid = pd.MultiIndex.from_frame(cells[["page_band", "duration_quintile"]])
+    if not observed_grid.equals(expected_grid):
+        raise ValueError("The page-count table requires all five duration quintiles in every band.")
     results = []
+    cells["expected_purchases_under_null"] = np.nan
+    cells["expected_non_purchases_under_null"] = np.nan
     for page_band, group in cells.groupby("page_band", sort=False):
         supported = group.loc[group["size_eligible"]]
         test = {
@@ -85,10 +108,12 @@ def compare_within_bands(cells):
         else:
             pooled = supported["purchases"].sum() / supported["sessions"].sum()
             min_expected = supported["sessions"].min() * min(pooled, 1 - pooled)
-            if min_expected < 5:
+            if min_expected < MIN_EXPECTED_COUNT:
                 test["glrt_status"] = "Expected counts below five"
             else:
                 result = equal_purchase_probabilities(supported["purchases"], supported["sessions"])
+                cells.loc[supported.index, "expected_purchases_under_null"] = supported["sessions"] * pooled
+                cells.loc[supported.index, "expected_non_purchases_under_null"] = supported["sessions"] * (1 - pooled)
                 adjusted = min(1.0, result["p_value"] * len(PAGE_BANDS))
                 test.update(result, glrt_status="Computed", p_value_bonferroni=adjusted,
                             reject_equal_rates=adjusted <= ALPHA)
@@ -140,7 +165,7 @@ def plot_rates(cells, duration_summary):
 
 
 def main():
-    sessions = pd.read_csv(PROCESSED / "sessions_positive_duration.csv")
+    sessions = pd.read_csv(PROCESSED / "sessions_positive_duration.csv", float_precision="round_trip")
     duration_summary, cutoffs = read_pooled_duration_groups()
     cells = tabulate_sessions(sessions, duration_summary, cutoffs)
     inference = compare_within_bands(cells)

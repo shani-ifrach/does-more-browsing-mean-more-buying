@@ -2,7 +2,10 @@
 
 import numpy as np
 from scipy.special import xlog1py, xlogy
-from scipy.stats import chi2, norm
+from scipy.stats import binomtest, chi2, norm
+
+MIN_EXPECTED_COUNT = 5
+MIN_NORMAL_OUTCOME_COUNT = 10
 
 
 def _validate_counts(purchases, sessions):
@@ -23,7 +26,7 @@ def _validate_counts(purchases, sessions):
     return purchases, sessions
 
 
-def binomial_log_likelihood(purchases, sessions, probability):
+def _binomial_log_likelihood(purchases, sessions, probability):
     """Evaluate the Bernoulli log likelihood from grouped counts."""
     return np.sum(
         xlogy(purchases, probability)
@@ -40,11 +43,11 @@ def equal_purchase_probabilities(purchases, sessions):
     pooled_rate = purchases.sum(dtype=np.float64) / sessions.sum(dtype=np.float64)
     expected_purchases = pooled_rate * sessions
     expected_non_purchases = (1 - pooled_rate) * sessions
-    if min(expected_purchases.min(), expected_non_purchases.min()) < 5:
+    if min(expected_purchases.min(), expected_non_purchases.min()) < MIN_EXPECTED_COUNT:
         raise ValueError("Expected counts are too small for the chi-square calibration.")
 
-    restricted = binomial_log_likelihood(purchases, sessions, pooled_rate)
-    unrestricted = binomial_log_likelihood(purchases, sessions, purchases / sessions)
+    restricted = _binomial_log_likelihood(purchases, sessions, pooled_rate)
+    unrestricted = _binomial_log_likelihood(purchases, sessions, purchases / sessions)
     statistic = max(0.0, 2 * (unrestricted - restricted))
     df = sessions.size - 1
     return {
@@ -60,16 +63,40 @@ def equal_purchase_probabilities(purchases, sessions):
     }
 
 
-def _normal_rate_parameters(purchases, sessions, level):
-    purchases, sessions = _validate_counts(purchases, sessions)
+def _validate_level(level):
     level = np.asarray(level)
     if level.ndim != 0 or level.dtype.kind not in "iuf" or not 0 < level < 1:
         raise ValueError("The confidence level must be a number strictly between zero and one.")
-    if np.any(purchases < 10) or np.any(sessions - purchases < 10):
+    return float(level)
+
+
+def _rate_variance(rate, sessions):
+    return rate * (1 - rate) / sessions
+
+
+def purchase_rate_standard_error(purchases, sessions):
+    """Return the plug-in binomial standard error for each observed rate."""
+    purchases, sessions = _validate_counts(purchases, sessions)
+    return np.sqrt(_rate_variance(purchases / sessions, sessions))
+
+
+def exact_binomial_interval(purchases, sessions, level=0.95):
+    """Return a Clopper–Pearson interval for one binomial probability."""
+    purchases, sessions = _validate_counts(purchases, sessions)
+    if sessions.ndim != 0:
+        raise ValueError("The exact binomial interval requires one pair of scalar counts.")
+    level = _validate_level(level)
+    return binomtest(int(purchases), int(sessions)).proportion_ci(confidence_level=level, method="exact")
+
+
+def _normal_rate_parameters(purchases, sessions, level):
+    purchases, sessions = _validate_counts(purchases, sessions)
+    level = _validate_level(level)
+    if (np.any(purchases < MIN_NORMAL_OUTCOME_COUNT)
+            or np.any(sessions - purchases < MIN_NORMAL_OUTCOME_COUNT)):
         raise ValueError("Normal intervals require at least ten purchases and non-purchases per group.")
     rate = purchases / sessions
-    variance = rate * (1 - rate) / sessions
-    return rate, variance, norm.isf((1 - level) / 2)
+    return rate, _rate_variance(rate, sessions), norm.isf((1 - level) / 2)
 
 
 def purchase_rate_interval(purchases, sessions, level=0.95):

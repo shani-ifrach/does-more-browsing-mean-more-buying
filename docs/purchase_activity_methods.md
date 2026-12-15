@@ -6,7 +6,7 @@ The primary sample contains 11,507 new and returning sessions with strictly posi
 
 ## Duration groups
 
-The 20th, 40th, 60th and 80th percentiles were computed by linear interpolation over all 11,507 primary sessions. Cutoff selection uses recorded duration alone. The first group contains values up to and including the first cutoff. Each interior group uses a lower-exclusive and upper-inclusive interval. The last group contains all values above the last cutoff. Identical durations receive the same group assignment. Repeated or redundant cutoffs are collapsed whenever they would produce empty groups. The primary sample supported five groups. The [group results](../results/tables/purchase_by_activity.csv) report exact cutoffs and observed group ranges in seconds. The [figure](../results/figures/03_purchase_by_activity.png) displays observed ranges in minutes.
+The 20th, 40th, 60th and 80th percentiles were computed by linear interpolation over all 11,507 primary sessions. Quintile grouping makes the pooled group sizes similar and allows the shape of the observed rates to be inspected. Cutoff selection uses recorded duration alone. The first group contains values up to and including the first cutoff. Each interior group uses a lower-exclusive and upper-inclusive interval. The last group contains all values above the last cutoff. Identical durations receive the same group assignment. Repeated or redundant cutoffs are collapsed whenever they would produce empty groups. The primary sample supported five groups. The [group results](../results/tables/purchase_by_activity.csv) report exact cutoffs and observed group ranges in seconds. The [figure](../results/figures/03_purchase_by_activity.png) displays observed ranges in minutes.
 
 ## Bernoulli model and maximum likelihood
 
@@ -54,6 +54,8 @@ H₀: All duration groups have the same purchase probability.
 H₁: At least two duration groups have different purchase probabilities.
 ```
 
+The full parameter space is $[0,1]^k$. The null space is its diagonal $\{(p,\ldots,p): 0\leq p\leq 1\}$, and the alternative is the rest of the full space. The binomial coefficients from the grouped counts are common to both fits and cancel in the ratio.
+
 Let `L_full` be the likelihood with a separate estimate for each group and `L_null` the likelihood with the common pooled estimate. The corresponding log likelihoods are `ℓ_full` and `ℓ_null`.
 
 ```text
@@ -81,7 +83,7 @@ Approximate 95% interval   = p̂[j] ± 1.96 × estimated standard error
 
 The variance formula follows from the Bernoulli variance `p[j] × (1 − p[j])` and independence within groups. The estimate substitutes the observed proportion for `p[j]`. The code requires at least ten observed purchases and ten observed non-purchases per group for the normal approximation. The minimum observed counts were 128 and 1,706, respectively. Each interval treats the empirical cutoff values as fixed and targets the purchase probability in the corresponding duration interval. Coverage for population-defined quintiles would need to account for cutoff estimation. Joint coverage across several rates would also require a separate calculation.
 
-The primary duration contrast compares quintile 5 with quintile 1. The upper-end contrast compares quintile 5 with quintile 4. For each comparison, let *j* be the reference quintile. Under the independent-session working model, the two groups are disjoint, so their variance estimates add.
+The primary duration contrast compares quintile 5 with quintile 1. The exploratory upper-end contrast compares quintile 5 with quintile 4. For each comparison, let *j* be the reference quintile. Under the independent-session working model, the two groups are disjoint, so their variance estimates add.
 
 ```text
 Estimated difference = p̂[5] − p̂[j]
@@ -91,9 +93,15 @@ Approximate 95% interval = estimated difference ± 1.96 × √(estimated varianc
 
 The estimate and interval limits are multiplied by 100 to express them in percentage points. The two contrasts share quintile 5, so their estimates are dependent. Each interval has an approximate pointwise 95% confidence level under the fixed-cutoff model. The pooled duration boundaries are reused for subgroup comparisons. [Contrast results](../results/tables/duration_purchase_rate_contrasts.csv)
 
+## Exploratory comparison between Q4 and Q5
+
+The two-sided GLRT compares $H_0: p_4=p_5$ with $H_1: p_4\ne p_5$ on sessions in the two highest pooled duration quintiles. The null model fits one pooled rate across Q4 and Q5, and the full model fits a separate rate for each. The statistic has an asymptotic chi-square reference distribution with one degree of freedom. The minimum expected purchase and non-purchase counts under the fitted null were 528.89 and 1,772.11. Inference uses the independent-session working model and the observed duration cutoffs.
+
+The upper-end pair was examined after inspecting the pooled rates. To account for the choice of pair, the Bonferroni adjustment uses all ten unordered pairs of the five duration quintiles as the potential comparison family. Only Q4 versus Q5 is tested. The family significance level is 0.05, which gives a per-comparison threshold of 0.005. The raw p-value is 2.72 × 10⁻⁶ and the adjusted p-value is 2.72 × 10⁻⁵. The primary five-quintile GLRT addresses a separate omnibus hypothesis. The interval for the Q5 − Q4 difference remains pointwise. [Pairwise GLRT results](../results/tables/duration_q4_q5_glrt.csv)
+
 ## Sensitivity analysis
 
-The supplementary sensitivity check uses all 12,245 new and returning sessions and applies the cutoffs fitted to the shared primary sample. It compares observed purchase rates at the same duration thresholds after admitting the zero-duration sessions. The changes are expressed in percentage points.
+The supplementary sensitivity check uses all 12,245 new and returning sessions and applies the cutoffs fitted to the shared primary sample. It compares observed purchase rates at the same duration thresholds after admitting the zero-duration sessions. The changes are expressed in percentage points. This comparison holds the observed duration thresholds fixed and is descriptive.
 
 ## References
 

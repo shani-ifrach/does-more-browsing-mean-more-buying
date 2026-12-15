@@ -1,0 +1,2 @@
+quintile_1,quintile_2,groups,pooled_rate,restricted_log_likelihood,unrestricted_log_likelihood,glrt_statistic,degrees_of_freedom,p_value,min_expected_purchases,min_expected_non_purchases,family_size,family_alpha,alpha_per_test,p_value_bonferroni,reject_equal_rates
+4,5,2,0.22985009776232893,-2481.454973116982,-2470.4509173440156,22.00811154593248,1,2.715006117362084e-06,528.8850749511189,1772.114925048881,10,0.05,0.005,2.715006117362084e-05,True

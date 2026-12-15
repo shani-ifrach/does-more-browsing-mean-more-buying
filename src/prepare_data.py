@@ -103,7 +103,7 @@ def sample_profile(sessions):
     purchases = sum(row["Revenue"] for row in sessions)
     return (
         n, n - zero_both - zero_time_with_pages, zero_both + zero_time_with_pages,
-        zero_both, zero_time_with_pages, positive_time_no_pages, purchases,
+        zero_both, zero_time_with_pages, positive_time_no_pages, purchases, n - purchases,
     )
 
 
@@ -162,7 +162,7 @@ def write_audit(sample_groups, sessions):
         TABLES / "sample_flow.csv",
         ("sample", "visitor_type", "sessions", "positive_duration", "zero_duration",
          "zero_duration_zero_pages", "zero_duration_positive_pages",
-         "positive_duration_zero_pages", "purchases"),
+         "positive_duration_zero_pages", "purchases", "non_purchases"),
         ((sample_name, visitor_type, *sample_profile(rows))
          for sample_name, visitor_type, rows in sample_groups),
     )

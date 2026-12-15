@@ -1,0 +1,6 @@
+variable,activity_unit,activity_group,sessions,purchases,non_purchases,purchase_rate,lower_page_visits_inclusive,upper_page_visits_inclusive
+ProductRelated,page_visits,1,2369,144,2225,0.060785141409877584,1,7.0
+ProductRelated,page_visits,2,2429,326,2103,0.1342116097159325,8,15.0
+ProductRelated,page_visits,3,2216,393,1823,0.1773465703971119,16,26.0
+ProductRelated,page_visits,4,2219,444,1775,0.20009013068949977,27,48.0
+ProductRelated,page_visits,5,2274,572,1702,0.2515391380826737,49,

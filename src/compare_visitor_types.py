@@ -68,6 +68,7 @@ def compare_purchases(visitors):
     })
     purchases = summary["purchases"].to_numpy()
     sessions = summary["sessions"].to_numpy()
+    summary["non_purchases"] = sessions - purchases
     summary["purchase_rate"] = purchases / sessions
     summary["ci95_lower"], summary["ci95_upper"] = purchase_rate_interval(purchases, sessions)
 
@@ -91,8 +92,9 @@ def compare_duration_within_visitor_types(visitors):
         for visitor in VISITOR_TYPES
     }, names=["visitor_type", "activity_group"])
     count_columns = ["sessions", "purchases"]
+    if not cells.index.equals(pd.MultiIndex.from_product([VISITOR_TYPES, pooled.index], names=cells.index.names)):
+        raise ValueError("Each visitor type must contain all five duration quintiles.")
     validate_pooled_duration_counts(cells[count_columns].groupby(level="activity_group").sum(), pooled)
-    cells["non_purchases"] = cells["sessions"] - cells["purchases"]
     lower, upper = purchase_rate_interval(cells["purchases"], cells["sessions"])
     cells["purchase_rate_pct"] = 100 * cells["purchase_rate"]
     cells["ci95_lower_pct"] = 100 * lower

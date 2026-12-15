@@ -20,7 +20,7 @@ The **Online Shoppers Purchasing Intention** dataset contains sessions observed 
 | `Weekend` | Whether the session occurred on a weekend, encoded as 1 for weekends and 0 for weekdays |
 | `Calendar_Quarter` | Quarter derived from `Month` using the fixed calendar boundaries January–March (Q1), April–June (Q2), July–September (Q3) and October–December (Q4) |
 
-The source CSV is included unchanged. The dataset is listed on [Kaggle](https://www.kaggle.com/datasets/imakash3011/online-shoppers-purchasing-intention-dataset) and documented by the [UCI Machine Learning Repository](https://doi.org/10.24432/C5F88Q). The included CSV matches the CSVs in the saved Kaggle and official UCI downloads byte for byte. The Kaggle download metadata identifies dataset archive 1541571 and bundle 2542239. The audit records the shared SHA-256 digest.
+The [Kaggle listing](https://www.kaggle.com/datasets/imakash3011/online-shoppers-purchasing-intention-dataset) identifies this dataset as a copy of the [UCI Online Shoppers Purchasing Intention dataset](https://doi.org/10.24432/C5F88Q). The included source CSV matches the files in the Kaggle download (archive 1541571, bundle 2542239) and the official UCI download byte for byte. Use the included CSV to reproduce the analysis. The [data-quality audit](results/tables/data_quality.csv) records its SHA-256 digest.
 
 ## Data preparation
 
@@ -37,7 +37,13 @@ The audit found 12,330 sessions and no missing cells or values outside the check
 | Other | 85 | 0 | 17 | 0 |
 | All | 12,330 | 38 | 717 | 11,507 |
 
-The new-versus-returning comparison covers 12,245 sessions. The 85 sessions labeled `Other` appear in the source audit only.
+The 85 sessions labeled `Other` appear in the source audit only. The [sample-flow table](results/tables/sample_flow.csv) gives the outcome counts at each filter step and by visitor type.
+
+| Sample | Sessions | Purchases | Non-purchases |
+| --- | ---: | ---: | ---: |
+| Source CSV | 12,330 | 1,908 | 10,422 |
+| New and returning | 12,245 | 1,892 | 10,353 |
+| New and returning with positive duration | 11,507 | 1,879 | 9,628 |
 
 The shared primary sample contains 11,507 sessions. It is used for exploratory summaries, rank correlations, activity cutoffs, purchase rates, confidence intervals, and hypothesis tests for both measures. Every session with zero recorded product-page duration is excluded from these calculations, including analyses of page visits. Using the same sessions for both measures keeps the composition of the sample consistent.
 
@@ -85,7 +91,7 @@ Weekend has small marginal rank correlations with duration (0.015), page visits 
 
 This analysis estimates the overall association between recorded product-page duration and purchase probability across the 11,507 eligible sessions, before comparisons within visitor or session groups. The observational design supports an association interpretation.
 
-The 20th, 40th, 60th and 80th percentiles were estimated from the primary sample using duration alone. Identical durations stayed together. Purchase rates are shown with approximate pointwise 95% confidence intervals that treat the observed group boundaries as fixed. Re-estimating the boundaries in another sample can change the intervals' target groups and coverage. See the [likelihood derivation and assumptions](docs/purchase_activity_methods.md).
+Duration quintiles keep the overall groups similar in size while showing variation beyond a two-group comparison. The 20th, 40th, 60th and 80th percentiles were estimated from the primary sample using duration alone. Identical durations stayed together. Purchase rates are shown with approximate pointwise 95% confidence intervals that treat the observed group boundaries as fixed. Re-estimating the boundaries in another sample can change the intervals' target groups and coverage. See the [likelihood derivation and assumptions](docs/purchase_activity_methods.md).
 
 | Duration quintile | Duration bounds (minutes, rounded) | Sessions | Purchases | Purchase rate | Pointwise 95% CI |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -99,15 +105,17 @@ The [group results](results/tables/purchase_by_activity.csv) retain the unrounde
 
 Under the independent-session model, the GLRT gave G² = 479.29 and a p-value of 2.02 × 10⁻¹⁰² using an asymptotic chi-square reference distribution with four degrees of freedom. The result provides evidence that purchase probabilities vary across duration groups. The ordering of the observed rates is descriptive.
 
-The main contrast, quintile 5 minus quintile 1, was **20.33 percentage points** (pointwise 95% CI 18.31–22.35). Quintile 5 exceeded quintile 4 by **5.81 percentage points** (pointwise 95% CI 3.39–8.24). Both intervals use the unpooled normal approximation and treat the empirical cutoffs as fixed. The [contrast results](results/tables/duration_purchase_rate_contrasts.csv) report effect estimates and pointwise intervals.
+The main contrast, quintile 5 minus quintile 1, was **20.33 percentage points** (pointwise 95% CI 18.31–22.35). Quintile 5 exceeded quintile 4 by **5.81 percentage points** (pointwise 95% CI 3.39–8.24). Both intervals use the unpooled normal approximation and treat the empirical cutoffs as fixed. The exploratory [Q4–Q5 GLRT](results/tables/duration_q4_q5_glrt.csv) gave G² = 22.01 with one degree of freedom (raw p = 2.72 × 10⁻⁶, Bonferroni-adjusted p = 2.72 × 10⁻⁵ for the ten possible quintile pairs). The two intervals remain pointwise. The [contrast results](results/tables/duration_purchase_rate_contrasts.csv) report effect estimates and pointwise intervals.
 
-In a sensitivity check, applying the primary duration cutoffs to all new and returning sessions preserved the observed ordering. The lowest group's purchase rate changed from 5.56% to 4.64%.
+In the [sensitivity check](results/tables/purchase_by_activity_zero_duration_sensitivity.csv), applying the primary duration cutoffs to all new and returning sessions put all 738 additional sessions, including 13 purchases, in the lowest group. The observed ordering was preserved, and the lowest group's rate changed from 5.56% to 4.64%. The observed Q5–Q1 gap widened from 20.33 to 21.25 percentage points under these fixed boundaries.
+
+The [supplementary page-count table](results/tables/purchase_by_page_count_supplement.csv) describes purchase rates across the five pooled page-count groups. The rates range from 6.08% for 1–7 page visits to 25.15% for 49 or more visits. This comparison provides context for the within-band duration analysis below.
 
 [Figure 3. Purchase probability by product-page duration](results/figures/03_purchase_by_activity.png)
 
 ## Browsing duration and purchase probability at comparable page counts
 
-The rank association of 0.860 between duration and page visits motivates comparing purchase rates across duration levels within three page-count bands. This analysis uses the same 11,507 sessions and the same five pooled duration quintiles as the overall duration analysis. The [cell table](results/tables/duration_by_page_count.csv) gives observed duration ranges in minutes, session and outcome counts, and purchase percentages for all 15 cells. The figure plots rates and pointwise 95% intervals for cells with at least 100 sessions and ten observations of each outcome. Status labels identify omitted cells, with all counts and observed rates available in the cell table.
+The rank association of 0.860 between duration and page visits motivates comparing purchase rates across duration levels within three page-count bands. This analysis uses the same 11,507 sessions and the same five pooled duration quintiles as the overall duration analysis. The [cell table](results/tables/duration_by_page_count.csv) gives page-count bounds, pooled duration bounds and observed ranges in minutes, session and outcome counts, and purchase percentages for all 15 cells. For cells included in a within-band GLRT it also gives expected outcome counts under the fitted null. The figure plots rates and pointwise 95% intervals for cells with at least 100 sessions and ten observations of each outcome. Status labels identify omitted cells, with all counts and observed rates available in the cell table.
 
 | Product-page visits | Duration quintiles compared | Observed purchase rates in that order | Bonferroni-adjusted GLRT p-value |
 | --- | --- | --- | ---: |
@@ -168,9 +176,9 @@ The two temporal partitions are analyzed separately. Quarter coverage is unequal
 
 ## Research limitations
 
-The dataset documentation states that sessions were selected to represent different users. This design supports the working independence assumption by reducing concerns about repeated users. The source file contains no user identifiers, so the sample construction cannot be verified from the records. Shared conditions, such as traffic patterns within periods, can still induce dependence.
+The UCI dataset documentation reports that the dataset was constructed with one session per user during a one-year period. This design supports the working independence assumption by reducing concerns about repeated users. The source file contains no user identifiers, so the sample construction cannot be verified from the records. Shared conditions, such as traffic patterns within periods, can still induce dependence.
 
-The data are observational and cover one e-commerce setting. Browsing metrics measure recorded activity during a session, and the timing mechanism behind individual zeros is unspecified. The positive-duration restriction limits the scope of the primary results and changes the representation of visitor types. Associations estimated from these data concern the recorded sessions and may differ in other settings.
+The data are observational and cover one e-commerce setting. Browsing metrics measure recorded activity during a session, and the timing mechanism behind individual zeros is unspecified. The positive-duration restriction limits the scope of the primary results and changes the representation of visitor types. Associations estimated from these data concern the recorded sessions and may differ in other settings. The page-count, visitor-type and time analyses evaluate separate groupings. Each estimate reflects the other characteristics present in its group.
 
 ## Repository structure and reproduction
 
@@ -185,16 +193,19 @@ The data are observational and cover one e-commerce setting. Browsing metrics me
 - `results/tables/` contains the audit, exploratory and purchase-rate tables.
 - `results/figures/` contains the research figures as 320 DPI PNGs.
 
-Use Python 3.14. From the repository root, install the dependencies and run the analysis.
+Use Python 3.14. From the repository root, create and activate a virtual environment, install the dependencies and run the analysis.
 
 ```bash
-python3 -m pip install -r requirements.txt
-python3 src/prepare_data.py
-python3 src/explore_activity.py
-python3 src/activity_purchase.py
-python3 src/duration_at_comparable_page_counts.py
-python3 src/compare_visitor_types.py
-python3 src/duration_across_temporal_contexts.py
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python src/prepare_data.py
+python src/explore_activity.py
+python src/activity_purchase.py
+python src/duration_at_comparable_page_counts.py
+python src/compare_visitor_types.py
+python src/duration_across_temporal_contexts.py
+PYTHONPATH=src python -m unittest discover -s tests
 ```
 
 In PyCharm, open the repository as a project, select a Python 3.14 interpreter, install the listed dependencies and run the scripts in the order shown. The preparation script writes two CSVs under `data/processed/`.
